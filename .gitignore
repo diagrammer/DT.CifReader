@@ -1,0 +1,9 @@
+# Override parent ignore
+!*
+
+# Standard Maven ignores (optional)
+/target/
+/nbproject/private/
+/.idea/
+/*.iml
+.DS_Store

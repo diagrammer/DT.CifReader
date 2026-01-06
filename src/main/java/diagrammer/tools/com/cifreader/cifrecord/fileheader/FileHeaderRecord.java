@@ -1,0 +1,25 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ */
+package diagrammer.tools.com.cifreader.cifrecord.fileheader;
+
+/**
+ *
+ * @author supershaun
+ */
+public record FileHeaderRecord(
+        String RECORD_ID, 
+        String MAINFRAME_ID, 
+        String EXTRACT_DATE, 
+        String EXTRACT_TIME, 
+        String CURRENT_FILE_REF, 
+        String LAST_FILE_REF, 
+        String UPDATE_IND, 
+        String CIF_VERSION, 
+        String USER_EXTRACT_STARTDATE, 
+        String USER_EXTRACT_ENDDATE, 
+        String SPARE
+        ) {
+
+}

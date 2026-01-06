@@ -1,0 +1,46 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ */
+package diagrammer.tools.com.cifreader.cifrecord.composites;
+
+import diagrammer.tools.com.cifreader.cifrecord.cer.ChangeEnRouteRecord;
+import diagrammer.tools.com.cifreader.cifrecord.scheduleheaderextra.ScheduleHeaderExtraRecord;
+import diagrammer.tools.com.cifreader.cifrecord.scheduleheader.ScheduleHeaderRecord;
+import diagrammer.tools.com.cifreader.cifrecord.scheduledest.ScheduleLocationDestinationRecord;
+import diagrammer.tools.com.cifreader.cifrecord.scheduleintermediate.ScheduleLocationIntermediateRecord;
+import diagrammer.tools.com.cifreader.cifrecord.scheduleorigin.ScheduleLocationOriginRecord;
+import java.util.List;
+
+/**
+ *
+ * @author supershaun
+ */
+public record CIFBasicSchedule(ScheduleHeaderRecord scheduleHeader,
+        ScheduleHeaderExtraRecord scheduleExtraRecord,
+        ScheduleLocationOriginRecord scheduleOrigin,
+        List<ScheduleLocationIntermediateRecord> scheduleIntermediates,
+        ScheduleLocationDestinationRecord scheduleDest,
+        List<ChangeEnRouteRecord> cers) {
+    
+    @Override
+    public String toString() {
+        StringBuilder sb = new StringBuilder();
+
+        sb.append(scheduleHeader);
+        sb.append("\r\n");
+        sb.append(scheduleExtraRecord);
+        sb.append("\r\n");
+        sb.append(scheduleOrigin == null ? "" : scheduleOrigin);
+
+        for (ScheduleLocationIntermediateRecord record : scheduleIntermediates) {
+            sb.append("\r\n");
+            sb.append(record);
+        }
+        sb.append("\r\n");
+        sb.append(scheduleDest == null ? "" : scheduleDest);
+
+        return sb.toString();
+    }
+
+}
