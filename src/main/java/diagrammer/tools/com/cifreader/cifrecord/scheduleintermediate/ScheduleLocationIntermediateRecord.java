@@ -4,6 +4,10 @@
  */
 package diagrammer.tools.com.cifreader.cifrecord.scheduleintermediate;
 
+import diagrammer.tools.com.cifreader.cifrecord.scheduledest.ScheduleLocationDestinationRecord;
+import diagrammer.tools.com.cifreader.cifrecord.scheduleevent.ScheduleLocationEventRecord;
+import java.util.List;
+
 /**
  *
  * Record Identity 2 A M value LI Location 8 X (xxxxxxxn) M LOCATION (TIPLOC +
@@ -53,7 +57,7 @@ public record ScheduleLocationIntermediateRecord(
         String RESERVED,
         String SPARE
         ) {
-    
+
     public ScheduleLocationIntermediateRecord() {
         this("", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "");
     }

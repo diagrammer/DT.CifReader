@@ -7,7 +7,7 @@ import diagrammer.tools.com.cifreader.pc.ProducerConsumer;
 
 public class DTCifReader {
 
-    public static void main(String[] args) {
+    public static void main(String[] args) {        
         ProducerConsumer pc = new ProducerConsumer();
         
         pc.run();

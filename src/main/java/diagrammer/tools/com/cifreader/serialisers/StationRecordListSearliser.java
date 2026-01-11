@@ -5,7 +5,7 @@
 package diagrammer.tools.com.cifreader.serialisers;
 
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
-import diagrammer.tools.com.cifreader.cifrecord.composites.StationEventRecord;
+import diagrammer.tools.com.cifreader.cifrecord.composites.CIFStationEventRecord;
 import diagrammer.tools.com.cifreader.cifrecord.scheduleintermediate.ScheduleLocationIntermediateRecord;
 
 import java.util.ArrayList;
@@ -25,7 +25,7 @@ public class StationRecordListSearliser implements Serialiser {
      * @return CSV string if successful, empty string otherwise
      */
     @Override
-    public List<StationEventRecord> write(Record record) {
+    public List<CIFStationEventRecord> write(Record record) {
         CIFBasicSchedule scheduleRecord = (CIFBasicSchedule) record;
 
         // Various nodes for populating Postgres schedule record
@@ -40,10 +40,10 @@ public class StationRecordListSearliser implements Serialiser {
         var startDate = headerNode.START_DATE();
 
         // For the result
-        List<StationEventRecord> stationEvents = new ArrayList<>();
+        List<CIFStationEventRecord> stationEvents = new ArrayList<>();
 
         // Origin Node
-        var originRecord = new StationEventRecord(
+        var originRecord = new CIFStationEventRecord(
                 uid,
                 startDate,
                 stpInd,
@@ -61,7 +61,7 @@ public class StationRecordListSearliser implements Serialiser {
         for(int i = 0; i < intermediateNode.size(); i++) {
             ScheduleLocationIntermediateRecord t = intermediateNode.get(i);
             
-            var intermediateRecord = new StationEventRecord(
+            var intermediateRecord = new CIFStationEventRecord(
                                 uid,
                                 startDate,
                                 stpInd,
@@ -77,7 +77,7 @@ public class StationRecordListSearliser implements Serialiser {
         }
 
         // Destination nodes        
-        var destinationRecord = new StationEventRecord(
+        var destinationRecord = new CIFStationEventRecord(
                 uid,
                 startDate,
                 stpInd,

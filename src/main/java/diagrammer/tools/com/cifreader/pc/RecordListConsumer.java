@@ -40,16 +40,17 @@ public class RecordListConsumer<T extends Record> implements Runnable {
 
     @Override
     public void run() {
-        System.out.println(Thread.currentThread().getName() +" Now running");
-        
+        System.out.println(Thread.currentThread().getName() + " Now running");
+
         Integer numberRecords = 0;
         Integer numberAttempts = 0;
 
-        try (BufferedWriter bufferedWriter = Files.newBufferedWriter(
+        try (var bufferedWriter = new BufferedWriter(Files.newBufferedWriter(
                 Path.of(path),
                 StandardCharsets.UTF_8,
                 StandardOpenOption.CREATE,
-                StandardOpenOption.TRUNCATE_EXISTING)) {
+                StandardOpenOption.TRUNCATE_EXISTING),
+                1024 * 1024)) {
 
             while (numberAttempts < 3) {
                 List<T> records = recordQueue.poll(500, TimeUnit.MILLISECONDS);

@@ -5,6 +5,7 @@
 package diagrammer.tools.com.cifreader.cifrecord.scheduledest;
 
 /**
+ * Enumeration of schedule fields (Used in the parser
  * 
  * Record Identity         2 A M value LO
  * Location                8 X (xxxxxxxn) M LOCATION (TIPLOC + Suffix) 

@@ -5,7 +5,7 @@
 package diagrammer.tools.com.cifreader.serialisers;
 
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
-import diagrammer.tools.com.cifreader.cifrecord.composites.StationEventRecord;
+import diagrammer.tools.com.cifreader.cifrecord.composites.CIFStationEventRecord;
 import diagrammer.tools.com.cifreader.cifrecord.scheduleintermediate.ScheduleLocationIntermediateRecord;
 
 import java.util.ArrayList;
@@ -49,7 +49,7 @@ public class StationRecordStringSearliser implements Serialiser {
         // Destination nodes        
         List<String> csvOutput = new ArrayList<>();
 
-        var originRecord = new StationEventRecord(
+        var originRecord = new CIFStationEventRecord(
                 uid,
                 startDate,
                 stpInd,
@@ -66,7 +66,7 @@ public class StationRecordStringSearliser implements Serialiser {
         for(int i = 0; i < intermediateNode.size(); i++) {
             ScheduleLocationIntermediateRecord t = intermediateNode.get(i);
             
-            var intermediateRecord = new StationEventRecord(
+            var intermediateRecord = new CIFStationEventRecord(
                                 uid,
                                 startDate,
                                 stpInd,
@@ -82,7 +82,7 @@ public class StationRecordStringSearliser implements Serialiser {
         }
 
         // Destination nodes        
-        var destinationRecord = new StationEventRecord(
+        var destinationRecord = new CIFStationEventRecord(
                 uid,
                 startDate,
                 stpInd,

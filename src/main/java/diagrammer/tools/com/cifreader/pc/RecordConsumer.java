@@ -44,11 +44,12 @@ public class RecordConsumer<T extends Record> implements Runnable {
         Integer numberRecords = 0;
         Integer numberAttempts = 0;
         
-        try (BufferedWriter bufferedWriter = Files.newBufferedWriter(
-                Path.of(path), 
-                StandardCharsets.UTF_8, 
-                StandardOpenOption.CREATE, 
-                StandardOpenOption.TRUNCATE_EXISTING)) {
+        try (BufferedWriter bufferedWriter = new BufferedWriter(Files.newBufferedWriter(
+                Path.of(path),
+                StandardCharsets.UTF_8,
+                StandardOpenOption.CREATE,
+                StandardOpenOption.TRUNCATE_EXISTING),
+                1024 * 1024)) {
             
             while (numberAttempts < 3) {                
                 T record = recordQueue.poll(500, TimeUnit.MILLISECONDS);

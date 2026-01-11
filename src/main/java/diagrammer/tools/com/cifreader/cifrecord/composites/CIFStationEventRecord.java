@@ -10,7 +10,7 @@ import com.opencsv.bean.CsvBindByPosition;
  *
  * @author supershaun
  */
-public record StationEventRecord(@CsvBindByPosition(position = 0) String uid,
+public record CIFStationEventRecord(@CsvBindByPosition(position = 0) String uid,
             @CsvBindByPosition(position = 1) String startDate,
             @CsvBindByPosition(position = 2) char stpInd,
             @CsvBindByPosition(position = 3) int legNo, 
@@ -19,4 +19,5 @@ public record StationEventRecord(@CsvBindByPosition(position = 0) String uid,
             @CsvBindByPosition(position = 6) String dep, 
             @CsvBindByPosition(position = 7) String pass,
             @CsvBindByPosition(position = 8) String platform,
-            @CsvBindByPosition(position = 9) char eventType) {}
+            @CsvBindByPosition(position = 9) char eventType) {
+}

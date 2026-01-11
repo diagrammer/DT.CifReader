@@ -5,7 +5,7 @@
 package diagrammer.tools.com.cifreader.pc;
 
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
-import diagrammer.tools.com.cifreader.cifrecord.composites.StationEventRecord;
+import diagrammer.tools.com.cifreader.cifrecord.composites.CIFStationEventRecord;
 import diagrammer.tools.com.cifreader.serialisers.Serialiser;
 import diagrammer.tools.com.cifreader.serialisers.StationRecordListSearliser;
 import java.util.ArrayList;
@@ -20,12 +20,12 @@ import java.util.concurrent.TimeUnit;
 public class StationEventTransformer implements Runnable {
 
     private final BlockingQueue<CIFBasicSchedule> scheduleQueue;
-    private final BlockingQueue<List<StationEventRecord>> outputQueue;
-    private final Serialiser<List<StationEventRecord>> serialiser;
+    private final BlockingQueue<List<CIFStationEventRecord>> outputQueue;
+    private final Serialiser<List<CIFStationEventRecord>> serialiser;
 
-    public final List<List<StationEventRecord>> rejectedOfferings;
+    public final List<List<CIFStationEventRecord>> rejectedOfferings;
 
-    public StationEventTransformer(BlockingQueue<CIFBasicSchedule> scheduleQueue, BlockingQueue<List<StationEventRecord>> outputQueue) {
+    public StationEventTransformer(BlockingQueue<CIFBasicSchedule> scheduleQueue, BlockingQueue<List<CIFStationEventRecord>> outputQueue) {
         this.scheduleQueue = scheduleQueue;
         this.outputQueue = outputQueue;
         this.serialiser = new StationRecordListSearliser();
@@ -49,7 +49,7 @@ public class StationEventTransformer implements Runnable {
                     inputAttempt++;
                 } else {
                     if (!currentSchedule.scheduleHeader().STP_INDICATOR().equals("C")) {
-                        List<StationEventRecord> events = serialiser.write(currentSchedule);
+                        List<CIFStationEventRecord> events = serialiser.write(currentSchedule);
                         boolean offer = outputQueue.offer(events, 500, TimeUnit.MILLISECONDS);
 
                         if (!offer) {
