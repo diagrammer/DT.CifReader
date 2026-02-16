@@ -87,7 +87,9 @@ public class BranchingRouterTransformer implements Runnable {
                 if (currentLine == null) {
                     // Let's go around again!
                     attempts++;
+                     System.out.println(Thread.currentThread().getName() + ":: Failed to get a record, retrying");
                 } else {
+                    // Take the fist two characters of the line, which matches up to one of the parsers (e.g. LO, LI, BS etc)
                     attempts = 0;
                     currentRecordType = currentLine.substring(0, 2);
                     parsers.get(currentRecordType).addLine(currentLine);

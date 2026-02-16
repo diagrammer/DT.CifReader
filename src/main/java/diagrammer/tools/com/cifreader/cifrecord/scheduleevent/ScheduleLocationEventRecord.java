@@ -4,8 +4,6 @@
  */
 package diagrammer.tools.com.cifreader.cifrecord.scheduleevent;
 
-import diagrammer.tools.com.cifreader.cifrecord.scheduledest.ScheduleLocationDestinationRecord;
-
 /**
  *
  * Record Identity 2 A M value LO Location 8 X (xxxxxxxn) M LOCATION (TIPLOC +

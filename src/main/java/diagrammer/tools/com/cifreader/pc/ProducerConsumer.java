@@ -10,7 +10,7 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
-import diagrammer.tools.com.cifreader.cifrecord.composites.NormalisedStationEventRecord;
+import diagrammer.tools.com.cifreader.cifrecord.composites.ReducedNormalisedStationEventRecord;
 import diagrammer.tools.com.cifreader.cifrecord.fileheader.FileHeaderRecord;
 import diagrammer.tools.com.cifreader.cifrecord.location.LocationRecord;
 import diagrammer.tools.com.cifreader.serialisers.CSVSerialiser;
@@ -24,10 +24,15 @@ public class ProducerConsumer {
 
     public void run() {
         // Paths
-        String outputPath = CIFReaderConfig.get("output.file.path");
+        final String outputPath = CIFReaderConfig.get("output.file.path");
+        
+        // Inidivdual File Paths
+        final String headerPath = outputPath + CIFReaderConfig.get("output.header.csv");
+        final String locationsPath = outputPath + CIFReaderConfig.get("output.location.csv");
+        final String schedulePath = outputPath + CIFReaderConfig.get("output.schedule.csv");
+        final String stationEventPath = outputPath + CIFReaderConfig.get("output.events.csv");
         
         // Outputting to:
-        System.out.println("output.file.path : " + CIFReaderConfig.get("output.file.path"));
         System.out.println("output.file.path : " + CIFReaderConfig.get("output.file.path"));
         
         // Queueing Setups
@@ -36,20 +41,20 @@ public class ProducerConsumer {
         BlockingQueue<LocationRecord> locationQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<CIFBasicSchedule> scheduleQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<CIFBasicSchedule> stationEventQueue = new ArrayBlockingQueue<>(1000);
-        BlockingQueue<List<NormalisedStationEventRecord>> stationOutputEventQueue = new ArrayBlockingQueue<>(1000);
+        BlockingQueue<List<ReducedNormalisedStationEventRecord>> stationOutputEventQueue = new ArrayBlockingQueue<>(1000);
 
         // Producer - reads in a full CIF file
         Runnable stringProducer = new StringProducer(CIFReaderConfig.get("input.file.path"), stringQueue);
 
         // Tranformers - consumes one queue and places objects on another queue
         Runnable router = new BranchingRouterTransformer(stringQueue, headerQueue, locationQueue, scheduleQueue, stationEventQueue);
-        Runnable stationEventTransformer = new NormalisedStationEventTransformer(stationEventQueue, stationOutputEventQueue);
+        Runnable stationEventTransformer = new ReducedNormalisedStationEventTransformer(stationEventQueue, stationOutputEventQueue);
         
         // Consumers - end up writing to disk
-        Runnable headerConsumer = new RecordConsumer(new CSVSerialiser(), headerQueue, outputPath + CIFReaderConfig.get("output.header.csv"));
-        Runnable locationConsumer = new RecordConsumer(new CSVSerialiser(), locationQueue, outputPath + CIFReaderConfig.get("output.location.csv"));
-        Runnable scheduleConsumer = new RecordConsumer(new PostgreSQLScheduleCSVSerialiser(), scheduleQueue, outputPath + CIFReaderConfig.get("output.schedules.csv"), 10000);
-        Runnable stationEventConsumer = new RecordListConsumer(new CSVSerialiser(), stationOutputEventQueue, outputPath + CIFReaderConfig.get("output.events.csv"));
+        Runnable headerConsumer = new RecordConsumer(new CSVSerialiser(), headerQueue, headerPath);
+        Runnable locationConsumer = new RecordConsumer(new CSVSerialiser(), locationQueue, locationsPath);
+        Runnable scheduleConsumer = new RecordConsumer(new PostgreSQLScheduleCSVSerialiser(), scheduleQueue, schedulePath, 10000);
+        Runnable stationEventConsumer = new RecordListConsumer(new CSVSerialiser(), stationOutputEventQueue, stationEventPath);
         
         // Start it off!
         Thread startingThread = Thread.ofVirtual().name("stringProducer").start(stringProducer);

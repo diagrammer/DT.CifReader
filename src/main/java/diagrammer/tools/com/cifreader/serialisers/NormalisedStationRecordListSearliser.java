@@ -114,11 +114,11 @@ public class NormalisedStationRecordListSearliser implements Serialiser {
         var destinationRecord = new NormalisedStationEventRecord(uid,
                 startDate,
                 stpInd,
-                1,
+                ++legNo,
                 destNode.LOCATION().trim(),
                 destNode.WTT_ARR().trim(),
                 destNode.PUB_ARR().trim(),
-                originNode.PLATFORM().trim(),
+                destNode.PLATFORM().trim(),
                 'T');
 
         stationEvents.add(destinationRecord);

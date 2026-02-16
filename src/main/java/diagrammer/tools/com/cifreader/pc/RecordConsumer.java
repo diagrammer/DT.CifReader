@@ -67,6 +67,7 @@ public class RecordConsumer<T extends Record> implements Runnable {
                     // Reset just in case there was some latency
                     numberAttempts = 0;
                 } else {
+                    System.out.println(Thread.currentThread().getName() + ":: Failed to get a record, retrying");
                     numberAttempts++;
                 }
             }

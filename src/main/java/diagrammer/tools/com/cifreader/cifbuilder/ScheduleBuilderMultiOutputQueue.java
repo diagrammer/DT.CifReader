@@ -29,7 +29,10 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * Reads a CIF file line by line and assembles CIFScheduleBasic objects
+ * Reads a CIF file line by line and assembles CIFScheduleBasic objects.
+ *
+ * In the enqueueCurrentSchedule() method, this skips bus schedules (identified
+ * by BR and BS with their train category).
  *
  * @author supershaun
  */
@@ -53,13 +56,14 @@ public class ScheduleBuilderMultiOutputQueue implements CIFBuilder {
 
     private CIFBasicSchedule currentSchedule;
 
-    private int i = 0;
+    private int schedulesPublished = 0;
 
     public ScheduleBuilderMultiOutputQueue(List<BlockingQueue<CIFBasicSchedule>> scheduleQueues) {
         this.scheduleQueues = scheduleQueues;
         this.parsers = new HashMap<>();
         this.intermediateLocs = new ArrayList<>();
         this.rejectedSchedules = new HashMap<>();
+        this.cers = new ArrayList<>(); // Forgot to initialise this!!
         this.currentSchedule = null;
 
         this.parsers.put("BS", new ScheduleHeaderParser());
@@ -82,7 +86,7 @@ public class ScheduleBuilderMultiOutputQueue implements CIFBuilder {
             case ("BS") -> {
                 header = (ScheduleHeaderRecord) parsers.get("BS").parse(line);
 
-                // We have a cancellation - blank schedule will suffice.
+                // We have a cancellation - blank schedule will suffice, containing only the uid, startdate, enddate, daysrun and stpIndicator
                 if (header.STP_INDICATOR().equals("C")) {
                     currentSchedule = new CIFBasicSchedule(header,
                             new ScheduleHeaderExtraRecord(),
@@ -145,19 +149,20 @@ public class ScheduleBuilderMultiOutputQueue implements CIFBuilder {
     }
 
     private void enqueueCurrentSchedule() {
-        for (BlockingQueue<CIFBasicSchedule> scheduleQueue : scheduleQueues) {
+         for (BlockingQueue<CIFBasicSchedule> scheduleQueue : scheduleQueues) {
             try {
                 boolean scheduleOffer = scheduleQueue.offer(currentSchedule, 500, TimeUnit.MILLISECONDS);
 
                 if (!scheduleOffer) {
                     rejectedSchedules.get(scheduleQueue).add(currentSchedule);
                 } else {
-                    // Publish the schedule!
-                    i++;
+                    // Schedule was published!
+                    schedulesPublished++;
                 }
             } catch (InterruptedException ex) {
                 Logger.getLogger(ScheduleBuilderMultiOutputQueue.class.getName()).log(Level.SEVERE, null, ex);
             }
+
         }
     }
 }
