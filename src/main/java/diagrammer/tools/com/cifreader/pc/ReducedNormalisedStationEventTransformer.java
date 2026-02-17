@@ -6,7 +6,7 @@ package diagrammer.tools.com.cifreader.pc;
 
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
 import diagrammer.tools.com.cifreader.cifrecord.composites.ReducedNormalisedStationEventRecord;
-import diagrammer.tools.com.cifreader.serialisers.NormalisedStationRecordListSearliser;
+import diagrammer.tools.com.cifreader.serialisers.ReducedNormalisedStationRecordListSearliser;
 import diagrammer.tools.com.cifreader.serialisers.Serialiser;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,7 +28,7 @@ public class ReducedNormalisedStationEventTransformer implements Runnable {
     public ReducedNormalisedStationEventTransformer(BlockingQueue<CIFBasicSchedule> scheduleQueue, BlockingQueue<List<ReducedNormalisedStationEventRecord>> outputQueue) {
         this.scheduleQueue = scheduleQueue;
         this.outputQueue = outputQueue;
-        this.serialiser = new NormalisedStationRecordListSearliser();
+        this.serialiser = new ReducedNormalisedStationRecordListSearliser();
         this.rejectedOfferings = new ArrayList<>();
     }
 

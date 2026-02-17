@@ -26,7 +26,6 @@ public class ReducedNormalisedStationRecordListSearliser implements Serialiser {
      * @param record
      * @return CSV string if successful, empty string otherwise
      */
-    Integer i = 1;
     // Building state
     private LocalTime previousEventTime = LocalTime.of(0, 0, 0);
     private LocalTime currentEventTime = LocalTime.of(0, 0, 0);
@@ -34,74 +33,108 @@ public class ReducedNormalisedStationRecordListSearliser implements Serialiser {
 
     @Override
     public List<ReducedNormalisedStationEventRecord> write(Record record) {
+        dayOffset = 0;
+        
         CIFBasicSchedule scheduleRecord = (CIFBasicSchedule) record;
 
         // Various nodes for populating Postgres schedule record
         var headerNode = scheduleRecord.scheduleHeader();
         var originNode = scheduleRecord.scheduleOrigin();
         var destNode = scheduleRecord.scheduleDest();
-        var intermediateNode = scheduleRecord.scheduleIntermediates();
-
-        // Bits common to all (Composite foreign key)
-        var uid = headerNode.TRAIN_UID();
+        var intermediateNodes = scheduleRecord.scheduleIntermediates();
 
         // For the result
         List<ReducedNormalisedStationEventRecord> stationEvents = new ArrayList<>();
 
         // Origin Node
         var originRecord = new ReducedNormalisedStationEventRecord(
-                dayOffset,
+                headerNode.TRAIN_UID(),
+                headerNode.STP_INDICATOR(),
+                headerNode.START_DATE(),
                 1,
+                dayOffset,
                 originNode.LOCATION(),
                 originNode.WTT_DEP(),
                 originNode.PUB_DEP(),
                 originNode.PLATFORM(),
-                'O');
+                'O',
+                allowanceStringToSeconds(originNode.PATH_ALLOWANCE()),
+                allowanceStringToSeconds(originNode.ENG_ALLOWANCE()),
+                0,
+                allowanceStringToSeconds(originNode.PERF_ALLOWANCE()));
 
         previousEventTime = LocalTime.parse(originNode.WTT_DEP(), DateTimeFormatter.ISO_TIME);
+        currentEventTime = LocalTime.parse(originNode.WTT_DEP(), DateTimeFormatter.ISO_TIME);
+
         stationEvents.add(originRecord);
 
         // Intermediate nodes
         int legNo = 2;
 
-        for (int i = 0; i < intermediateNode.size(); i++) {
-            ScheduleLocationIntermediateRecord t = intermediateNode.get(i);
+        for (int i = 0; i < intermediateNodes.size(); i++) {
+            ScheduleLocationIntermediateRecord currentRecord = intermediateNodes.get(i);
 
-            if (!t.WTT_PASS().isBlank()) {
-                var passRecord = new ReducedNormalisedStationEventRecord(
-                        dayOffset,
+            if (!currentRecord.WTT_PASS().isBlank()) {
+                eventPassesMidnight(currentRecord.WTT_PASS());
+
+                ReducedNormalisedStationEventRecord passRecord = new ReducedNormalisedStationEventRecord(
+                        headerNode.TRAIN_UID(),
+                        headerNode.STP_INDICATOR(),
+                        headerNode.START_DATE(),
                         legNo,
-                        t.LOCATION(),
-                        t.WTT_PASS().trim(),
+                        dayOffset,
+                        currentRecord.LOCATION(),
+                        currentRecord.WTT_PASS().trim(),
                         "",
-                        t.PLATFORM().trim(),
-                        'P');
+                        currentRecord.PLATFORM().trim(),
+                        'P',
+                        allowanceStringToSeconds(currentRecord.PATHING_ALLOWANCE()),
+                        allowanceStringToSeconds(currentRecord.ENG_ALLOWANCE()),
+                        0,
+                        allowanceStringToSeconds(currentRecord.PERF_ALLOWANCE()));
 
                 legNo++;
 
                 stationEvents.add(passRecord);
             } else {
-                var arrRecord = new ReducedNormalisedStationEventRecord(
-                        dayOffset,
+                eventPassesMidnight(currentRecord.WTT_ARR());
+
+                var arrRecord = new ReducedNormalisedStationEventRecord(headerNode.TRAIN_UID(),
+                        headerNode.STP_INDICATOR(),
+                        headerNode.START_DATE(),
                         legNo,
-                        t.LOCATION(),
-                        t.WTT_ARR().trim(),
+                        dayOffset,
+                        currentRecord.LOCATION(),
+                        currentRecord.WTT_ARR().trim(),
                         "",
-                        t.PLATFORM().trim(),
-                        'A');
+                        currentRecord.PLATFORM().trim(),
+                        'A',
+                        allowanceStringToSeconds(currentRecord.PATHING_ALLOWANCE()),
+                        allowanceStringToSeconds(currentRecord.ENG_ALLOWANCE()),
+                        0,
+                        allowanceStringToSeconds(currentRecord.PERF_ALLOWANCE()));
 
                 legNo++;
 
                 stationEvents.add(arrRecord);
 
+                eventPassesMidnight(currentRecord.WTT_DEP());
+
                 var depRecord = new ReducedNormalisedStationEventRecord(
-                        dayOffset,
+                        headerNode.TRAIN_UID(),
+                        headerNode.STP_INDICATOR(),
+                        headerNode.START_DATE(),
                         legNo,
-                        t.LOCATION(),
-                        t.WTT_DEP().trim(),
+                        dayOffset,
+                        currentRecord.LOCATION(),
+                        currentRecord.WTT_DEP().trim(),
                         "",
-                        t.PLATFORM().trim(),
-                        'D');
+                        currentRecord.PLATFORM().trim(),
+                        'D',
+                        allowanceStringToSeconds(currentRecord.PATHING_ALLOWANCE()),
+                        allowanceStringToSeconds(currentRecord.ENG_ALLOWANCE()),
+                        0,
+                        allowanceStringToSeconds(currentRecord.PERF_ALLOWANCE()));
 
                 legNo++;
 
@@ -110,14 +143,23 @@ public class ReducedNormalisedStationRecordListSearliser implements Serialiser {
         }
 
         // Destination nodes
+        eventPassesMidnight(destNode.WTT_ARR());
+
         var destinationRecord = new ReducedNormalisedStationEventRecord(
-                dayOffset,
+                headerNode.TRAIN_UID(),
+                headerNode.STP_INDICATOR(),
+                headerNode.START_DATE(),
                 ++legNo,
+                dayOffset,
                 destNode.LOCATION().trim(),
                 destNode.WTT_ARR().trim(),
                 destNode.PUB_ARR().trim(),
                 destNode.PLATFORM().trim(),
-                'T');
+                'T',
+                0,
+                0,
+                0,
+                0);
 
         stationEvents.add(destinationRecord);
 
@@ -125,10 +167,27 @@ public class ReducedNormalisedStationRecordListSearliser implements Serialiser {
     }
 
     private void eventPassesMidnight(String eventTimeString) {
-        var currentTime = LocalTime.parse(eventTimeString, DateTimeFormatter.ISO_TIME);
-        
-        if(currentTime.isBefore(previousEventTime)) {
+        previousEventTime = currentEventTime;
+        currentEventTime = LocalTime.parse(eventTimeString, DateTimeFormatter.ISO_TIME);
+
+        if (currentEventTime.isBefore(previousEventTime)) {
             dayOffset++;
+        }
+    }
+
+    private int allowanceStringToSeconds(String allowance) {
+        if (allowance.trim().isEmpty()) {
+            return 0;
+        }
+        
+        if (allowance.trim().equals("H")) {
+            return 30;
+        }
+
+        if (!allowance.trim().contains("H")) {
+            return Integer.parseInt(allowance.trim()) * 60;
+        } else {
+            return (Integer.parseInt(allowance.trim().substring(0, allowance.length() - 1)) * 60) + 30;
         }
     }
 }
