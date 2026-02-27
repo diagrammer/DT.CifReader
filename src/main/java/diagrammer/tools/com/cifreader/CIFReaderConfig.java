@@ -17,10 +17,10 @@ public class CIFReaderConfig {
     static {
         try (InputStream is =
                 CIFReaderConfig.class.getClassLoader()
-                             .getResourceAsStream("application.properties")) {
+                             .getResourceAsStream("cif-reader.properties")) {
 
             if (is == null) {
-                throw new RuntimeException("application.properties not found");
+                throw new RuntimeException("cif-reader.properties not found");
             }
             props.load(is);
 

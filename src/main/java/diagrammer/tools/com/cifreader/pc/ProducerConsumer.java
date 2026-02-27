@@ -5,6 +5,7 @@
 package diagrammer.tools.com.cifreader.pc;
 
 import diagrammer.tools.com.cifreader.CIFReaderConfig;
+import diagrammer.tools.com.cifreader.ProducerConsumerConfig;
 import java.util.List;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
@@ -14,27 +15,53 @@ import diagrammer.tools.com.cifreader.cifrecord.composites.ReducedNormalisedStat
 import diagrammer.tools.com.cifreader.cifrecord.fileheader.FileHeaderRecord;
 import diagrammer.tools.com.cifreader.cifrecord.location.LocationRecord;
 import diagrammer.tools.com.cifreader.serialisers.CSVSerialiser;
-import diagrammer.tools.com.cifreader.serialisers.PostgreSQLScheduleCSVSerialiser;
+import diagrammer.tools.com.cifreader.serialisers.PostgreSQLScheduleWithActionCSVSerialiser;
 
 /**
  *
  * @author supershaun
  */
-public class ProducerConsumer {
+public class ProducerConsumer implements Runnable {
 
-    public void run() {
+    // Paths
+    private final String INPUT_PATH;
+    private final String OUTPUT_PATH;
+
+    // Inidivdual File Paths
+    private final String HEADER_PATH;
+    private final String TIPLOCS_PATH;
+    private final String SCHEDULE_PATH;
+    private final String STATION_EVENT_PATH;
+
+    public ProducerConsumer() {
         // Paths
-        final String outputPath = CIFReaderConfig.get("output.file.path");
-        
+        INPUT_PATH = CIFReaderConfig.get("input.file.path");
+        OUTPUT_PATH = CIFReaderConfig.get("output.file.path");
+
         // Inidivdual File Paths
-        final String headerPath = outputPath + CIFReaderConfig.get("output.header.csv");
-        final String locationsPath = outputPath + CIFReaderConfig.get("output.location.csv");
-        final String schedulePath = outputPath + CIFReaderConfig.get("output.schedule.csv");
-        final String stationEventPath = outputPath + CIFReaderConfig.get("output.events.csv");
-        
+        HEADER_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.header.csv");
+        TIPLOCS_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.location.csv");
+        SCHEDULE_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.schedule.csv");
+        STATION_EVENT_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.events.csv");
+    }
+
+    public ProducerConsumer(ProducerConsumerConfig pcc) {
+        INPUT_PATH = pcc.inputPath();
+        OUTPUT_PATH = pcc.outputPath();
+
+        // Inidivdual File Paths
+        HEADER_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.header.csv");
+        TIPLOCS_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.location.csv");
+        SCHEDULE_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.schedule.csv");
+        STATION_EVENT_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.events.csv");
+    }
+
+    @Override
+    public void run() {
+
         // Outputting to:
         System.out.println("output.file.path : " + CIFReaderConfig.get("output.file.path"));
-        
+
         // Queueing Setups
         BlockingQueue<String> stringQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<FileHeaderRecord> headerQueue = new ArrayBlockingQueue<>(1);
@@ -44,18 +71,18 @@ public class ProducerConsumer {
         BlockingQueue<List<ReducedNormalisedStationEventRecord>> stationOutputEventQueue = new ArrayBlockingQueue<>(1000);
 
         // Producer - reads in a full CIF file
-        Runnable stringProducer = new StringProducer(CIFReaderConfig.get("input.file.path"), stringQueue);
+        Runnable stringProducer = new StringProducer(INPUT_PATH, stringQueue);
 
         // Tranformers - consumes one queue and places objects on another queue
         Runnable router = new BranchingRouterTransformer(stringQueue, headerQueue, locationQueue, scheduleQueue, stationEventQueue);
         Runnable stationEventTransformer = new ReducedNormalisedStationEventTransformer(stationEventQueue, stationOutputEventQueue);
-        
+
         // Consumers - end up writing to disk
-        Runnable headerConsumer = new RecordConsumer(new CSVSerialiser(), headerQueue, headerPath);
-        Runnable locationConsumer = new RecordConsumer(new CSVSerialiser(), locationQueue, locationsPath);
-        Runnable scheduleConsumer = new RecordConsumer(new PostgreSQLScheduleCSVSerialiser(), scheduleQueue, schedulePath, 10000);
-        Runnable stationEventConsumer = new RecordListConsumer(new CSVSerialiser(), stationOutputEventQueue, stationEventPath);
-        
+        Runnable headerConsumer = new RecordConsumer(new CSVSerialiser(), headerQueue, HEADER_PATH);
+        Runnable locationConsumer = new RecordConsumer(new CSVSerialiser(), locationQueue, TIPLOCS_PATH);
+        Runnable scheduleConsumer = new RecordConsumer(new PostgreSQLScheduleWithActionCSVSerialiser(), scheduleQueue, SCHEDULE_PATH, 10000);
+        Runnable stationEventConsumer = new RecordListConsumer(new CSVSerialiser(), stationOutputEventQueue, STATION_EVENT_PATH);
+
         // Start it off!
         Thread startingThread = Thread.ofVirtual().name("stringProducer").start(stringProducer);
         Thread routingThread = Thread.ofVirtual().name("routingThread").start(router);
@@ -64,7 +91,7 @@ public class ProducerConsumer {
         Thread scheduleThread = Thread.ofVirtual().name("scheduleConsumer").start(scheduleConsumer);
         Thread stationEventThread = Thread.ofVirtual().name("scheduleToEventTransformer").start(stationEventTransformer);
         Thread stationEventConsumerThread = Thread.ofVirtual().name("stationEventConsumer").start(stationEventConsumer);
-        
+
         try {
             startingThread.join();
             routingThread.join();
@@ -78,4 +105,3 @@ public class ProducerConsumer {
         }
     }
 }
-
