@@ -7,6 +7,7 @@ import diagrammer.tools.com.cifreader.pc.ProducerConsumer;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 public class DTCifReader {
 
@@ -23,6 +24,14 @@ public class DTCifReader {
         
         for(ProducerConsumer pc : jobs) {
             es.submit(pc);
+        }
+        
+        es.shutdown();
+        
+        try {
+            es.awaitTermination(2, TimeUnit.MINUTES);
+        } catch (InterruptedException ex) {
+            System.getLogger(DTCifReader.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
         }
     }
 }

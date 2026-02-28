@@ -11,7 +11,7 @@ import diagrammer.tools.com.cifreader.cifbuilder.LocationBuilder;
 import diagrammer.tools.com.cifreader.cifbuilder.ScheduleBuilder;
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
 import diagrammer.tools.com.cifreader.cifrecord.fileheader.FileHeaderRecord;
-import diagrammer.tools.com.cifreader.cifrecord.location.LocationRecord;
+import diagrammer.tools.com.cifreader.cifrecord.location.InsertLocationRecord;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.BlockingQueue;
@@ -24,12 +24,12 @@ public class RouterTransformer implements Runnable {
 
     private final BlockingQueue<String> stringQueue;
     private final BlockingQueue<FileHeaderRecord> headerQueue;
-    private final BlockingQueue<LocationRecord> locationQueue;
+    private final BlockingQueue<InsertLocationRecord> locationQueue;
     private final BlockingQueue<CIFBasicSchedule> scheduleQueue;
     
     private final Map<String, CIFBuilder> parsers;
 
-    public RouterTransformer(BlockingQueue<String> stringQueue, BlockingQueue<FileHeaderRecord> headerQueue, BlockingQueue<LocationRecord> locationQueue, BlockingQueue<CIFBasicSchedule> scheduleQueue) {
+    public RouterTransformer(BlockingQueue<String> stringQueue, BlockingQueue<FileHeaderRecord> headerQueue, BlockingQueue<InsertLocationRecord> locationQueue, BlockingQueue<CIFBasicSchedule> scheduleQueue) {
         this.stringQueue = stringQueue;
         this.headerQueue = headerQueue;
         this.locationQueue = locationQueue;

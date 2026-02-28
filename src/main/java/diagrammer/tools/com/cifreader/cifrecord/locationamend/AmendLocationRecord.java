@@ -4,6 +4,8 @@
  */
 package diagrammer.tools.com.cifreader.cifrecord.locationamend;
 
+import diagrammer.tools.com.cifreader.cifrecord.location.LocationRecord;
+
 /**
  *
  * @author supershaun
@@ -19,5 +21,10 @@ public record AmendLocationRecord(String recordId,
         String crs,
         String capriDesc,
         String newTiploc,
-        String spare) {   
+        String spare) implements LocationRecord {   
+
+    @Override
+    public String getTiploc() {
+        return tiploc;
+    }
 }

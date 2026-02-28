@@ -13,7 +13,7 @@ import java.util.concurrent.BlockingQueue;
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
 import diagrammer.tools.com.cifreader.cifrecord.composites.ReducedNormalisedStationEventRecord;
 import diagrammer.tools.com.cifreader.cifrecord.fileheader.FileHeaderRecord;
-import diagrammer.tools.com.cifreader.cifrecord.location.LocationRecord;
+import diagrammer.tools.com.cifreader.cifrecord.location.InsertLocationRecord;
 import diagrammer.tools.com.cifreader.serialisers.CSVSerialiser;
 import diagrammer.tools.com.cifreader.serialisers.PostgreSQLScheduleWithActionCSVSerialiser;
 
@@ -65,7 +65,7 @@ public class ProducerConsumer implements Runnable {
         // Queueing Setups
         BlockingQueue<String> stringQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<FileHeaderRecord> headerQueue = new ArrayBlockingQueue<>(1);
-        BlockingQueue<LocationRecord> locationQueue = new ArrayBlockingQueue<>(1000);
+        BlockingQueue<InsertLocationRecord> locationQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<CIFBasicSchedule> scheduleQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<CIFBasicSchedule> stationEventQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<List<ReducedNormalisedStationEventRecord>> stationOutputEventQueue = new ArrayBlockingQueue<>(1000);
@@ -103,5 +103,7 @@ public class ProducerConsumer implements Runnable {
         } catch (InterruptedException ex) {
             System.getLogger(ProducerConsumer.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
         }
+        
+        System.out.println("Producer Consumer finished!!");
     }
 }

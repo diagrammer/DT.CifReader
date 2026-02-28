@@ -12,7 +12,7 @@ import diagrammer.tools.com.cifreader.cifbuilder.LocationBuilder;
 import diagrammer.tools.com.cifreader.cifbuilder.ScheduleBuilderMultiOutputQueue;
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
 import diagrammer.tools.com.cifreader.cifrecord.fileheader.FileHeaderRecord;
-import diagrammer.tools.com.cifreader.cifrecord.location.LocationRecord;
+import diagrammer.tools.com.cifreader.cifrecord.location.InsertLocationRecord;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,13 +27,13 @@ public class BranchingRouterTransformer implements Runnable {
 
     private final BlockingQueue<String> stringQueue;
     private final BlockingQueue<FileHeaderRecord> headerQueue;
-    private final BlockingQueue<LocationRecord> locationQueue;
+    private final BlockingQueue<InsertLocationRecord> locationQueue;
     private final BlockingQueue<CIFBasicSchedule> scheduleQueue;
     private final BlockingQueue<CIFBasicSchedule> stationEventQueue;
 
     private final Map<String, CIFBuilder> parsers;
 
-    public BranchingRouterTransformer(BlockingQueue<String> stringQueue, BlockingQueue<FileHeaderRecord> headerQueue, BlockingQueue<LocationRecord> locationQueue, BlockingQueue<CIFBasicSchedule> scheduleQueue, BlockingQueue<CIFBasicSchedule> stationEventQueue) {
+    public BranchingRouterTransformer(BlockingQueue<String> stringQueue, BlockingQueue<FileHeaderRecord> headerQueue, BlockingQueue<InsertLocationRecord> locationQueue, BlockingQueue<CIFBasicSchedule> scheduleQueue, BlockingQueue<CIFBasicSchedule> stationEventQueue) {
         this.stringQueue = stringQueue;
         this.headerQueue = headerQueue;
         this.locationQueue = locationQueue;
@@ -87,7 +87,7 @@ public class BranchingRouterTransformer implements Runnable {
                 if (currentLine == null) {
                     // Let's go around again!
                     attempts++;
-                     System.out.println(Thread.currentThread().getName() + ":: Failed to get a record, retrying");
+                    System.out.println(Thread.currentThread().getName() + ":: Failed to get a record, retrying");
                 } else {
                     // Take the fist two characters of the line, which matches up to one of the parsers (e.g. LO, LI, BS etc)
                     attempts = 0;

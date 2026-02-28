@@ -23,7 +23,7 @@ import diagrammer.tools.com.cifreader.cifrecord.CIFParser;
  *
  * @author supershaun
  */
-public class LocationParser implements CIFParser<LocationRecord> {
+public class LocationParser implements CIFParser<InsertLocationRecord> {
 
     private final Map<LocationFieldEnum, Integer> fieldLengths;
     private final Map<LocationFieldEnum, String> fieldValues;
@@ -55,7 +55,7 @@ public class LocationParser implements CIFParser<LocationRecord> {
     }
 
     @Override
-    public LocationRecord parse(String line) {
+    public InsertLocationRecord parse(String line) {
         int fieldLength, currentPos = 0;
         String value = "";
 
@@ -67,7 +67,7 @@ public class LocationParser implements CIFParser<LocationRecord> {
             fieldValues.put(field, value);
         }
 
-        return new LocationRecord(
+        return new InsertLocationRecord(
                 fieldValues.get(LocationFieldEnum.ACTION),
                 fieldValues.get(LocationFieldEnum.TIPLOC),
                 fieldValues.get(LocationFieldEnum.CAPS),

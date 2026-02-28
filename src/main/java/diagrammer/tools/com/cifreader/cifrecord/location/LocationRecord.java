@@ -4,22 +4,10 @@
  */
 package diagrammer.tools.com.cifreader.cifrecord.location;
 
-import com.opencsv.bean.CsvBindByPosition;
-
 /**
  *
  * @author supershaun
  */
-public record LocationRecord(@CsvBindByPosition(position = 0) String recordAction,
-        @CsvBindByPosition(position = 1)String tiploc,
-        @CsvBindByPosition(position = 2)String capsId,
-        @CsvBindByPosition(position = 3)String nalco,
-        @CsvBindByPosition(position = 4)String nlcCheck,
-        @CsvBindByPosition(position = 5)String tpsDesc,
-        @CsvBindByPosition(position = 6)String stanox,
-        @CsvBindByPosition(position = 7)String poMcp,
-        @CsvBindByPosition(position = 8)String crs,
-        @CsvBindByPosition(position = 9)String capriDesc,
-        String spare) {
-    
+public interface LocationRecord {
+    String getTiploc();
 }
