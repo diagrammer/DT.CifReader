@@ -9,7 +9,7 @@ import diagrammer.tools.com.cifreader.cifbuilder.CIFBuilder;
 import diagrammer.tools.com.cifreader.cifbuilder.EndOfFileBuilder;
 import diagrammer.tools.com.cifreader.cifbuilder.HeaderBuilder;
 import diagrammer.tools.com.cifreader.cifbuilder.update.UpdateLocationBuilder;
-import diagrammer.tools.com.cifreader.cifbuilder.update.UpdateScheduleBuilderMultiOutputQueue;
+import diagrammer.tools.com.cifreader.cifbuilder.update.UpdateScheduleBuilder;
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
 import diagrammer.tools.com.cifreader.cifrecord.fileheader.FileHeaderRecord;
 import diagrammer.tools.com.cifreader.cifrecord.location.CIFLocationUpdate;
@@ -51,7 +51,7 @@ public class UpdateImportRouter implements Runnable {
         CIFBuilder headerBuilder = new HeaderBuilder(this.headerQueue);
         CIFBuilder locationBuilder = new UpdateLocationBuilder(this.upsertLocationQueue);
         CIFBuilder assBuilder = new AssociationBuilder();
-        CIFBuilder scheduleBuilder = new UpdateScheduleBuilderMultiOutputQueue(List.of(this.upsertScheduleQueue, this.stationEventQueue), this.deleteScheduleQueue);
+        CIFBuilder scheduleBuilder = new UpdateScheduleBuilder(List.of(this.upsertScheduleQueue, this.stationEventQueue), this.deleteScheduleQueue);
         CIFBuilder endOfFileBuilder = new EndOfFileBuilder();
 
         // Used for routing to the appropriate parsers

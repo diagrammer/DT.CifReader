@@ -29,16 +29,20 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * Reads a CIF file line by line and assembles CIFScheduleBasic objects
+ * Reads a CIF file line by line and assembles CIFScheduleBasic objects.
+ *
+ * In the enqueueCurrentSchedule() method, this skips bus schedules (identified
+ * by BR and BS with their train category).
  *
  * @author supershaun
  */
 public class ScheduleBuilder implements CIFBuilder {
 
-    private final BlockingQueue<CIFBasicSchedule> scheduleQueue;
+    private final List<BlockingQueue<CIFBasicSchedule>> scheduleQueues;
 
     private final Map<String, CIFParser> parsers;
 
+    // Live Schedule Building State
     private ScheduleHeaderRecord header;
     private ScheduleHeaderExtraRecord extraHeader;
 
@@ -47,18 +51,17 @@ public class ScheduleBuilder implements CIFBuilder {
     private List<ChangeEnRouteRecord> cers;
     private ScheduleLocationDestinationRecord destLoc;
 
-    private List<CIFBasicSchedule> rejectedSchedules;
-    private CIFBuilder nextBuilder;
-
+    private Map<BlockingQueue<CIFBasicSchedule>, List<CIFBasicSchedule>> rejectedSchedules;
     private CIFBasicSchedule currentSchedule;
 
-    private int i = 0;
+    private int schedulesPublished = 0;
 
-    public ScheduleBuilder(BlockingQueue<CIFBasicSchedule> scheduleQueue) {
-        this.scheduleQueue = scheduleQueue;
+    public ScheduleBuilder(List<BlockingQueue<CIFBasicSchedule>> scheduleQueues) {
+        this.scheduleQueues = scheduleQueues;
         this.parsers = new HashMap<>();
         this.intermediateLocs = new ArrayList<>();
-        this.rejectedSchedules = new ArrayList<>();
+        this.rejectedSchedules = new HashMap<>();
+        this.cers = new ArrayList<>(); // Forgot to initialise this!!
         this.currentSchedule = null;
 
         this.parsers.put("BS", new ScheduleHeaderParser());
@@ -67,6 +70,10 @@ public class ScheduleBuilder implements CIFBuilder {
         this.parsers.put("LI", new ScheduleLocationIntermediateParser());
         this.parsers.put("LT", new ScheduleLocationDestinationParser());
         this.parsers.put("CR", new ChangeEnRouteParser());
+
+        for (BlockingQueue<CIFBasicSchedule> queue : scheduleQueues) {
+            this.rejectedSchedules.put(queue, new ArrayList<>());
+        }
     }
 
     @Override
@@ -77,20 +84,19 @@ public class ScheduleBuilder implements CIFBuilder {
             case ("BS") -> {
                 header = (ScheduleHeaderRecord) parsers.get("BS").parse(line);
 
-                // We have a cancellation - blank schedule will suffice.
+                // We have a cancellation - blank schedule will suffice, containing only the uid, startdate, enddate, daysrun and stpIndicator
                 if (header.STP_INDICATOR().equals("C")) {
-                    currentSchedule = new CIFBasicSchedule(header, 
-                            new ScheduleHeaderExtraRecord(), 
-                            new ScheduleLocationOriginRecord(), 
-                            List.of(), 
-                            new ScheduleLocationDestinationRecord(), 
+                    currentSchedule = new CIFBasicSchedule(header,
+                            new ScheduleHeaderExtraRecord(),
+                            new ScheduleLocationOriginRecord(),
+                            List.of(),
+                            new ScheduleLocationDestinationRecord(),
                             List.of());
-                }
-                
-                enqueueCurrentSchedule();
-                resetBuilder();
-            }
 
+                    enqueueCurrentSchedule();
+                    resetBuilder();
+                }
+            }
             case ("BX") ->
                 extraHeader = (ScheduleHeaderExtraRecord) parsers.get("BX").parse(line);
             case ("LO") ->
@@ -131,21 +137,20 @@ public class ScheduleBuilder implements CIFBuilder {
     }
 
     private void enqueueCurrentSchedule() {
-        try {
-            boolean scheduleOffer = scheduleQueue.offer(currentSchedule, 500, TimeUnit.MILLISECONDS);
+         for (BlockingQueue<CIFBasicSchedule> scheduleQueue : scheduleQueues) {
+            try {
+                boolean scheduleOffer = scheduleQueue.offer(currentSchedule, 500, TimeUnit.MILLISECONDS);
 
-            if (!scheduleOffer) {
-                rejectedSchedules.add(currentSchedule);
-                //System.out.println("ScheduleBuilder::addLine - Schedule rejected!");
-            } else {
-                // Publish the schedule!
-                i++;
-                if (i % 1000 == 0) {
-                    System.out.println(i + " schedules published");
+                if (!scheduleOffer) {
+                    rejectedSchedules.get(scheduleQueue).add(currentSchedule);
+                } else {
+                    // Schedule was published!
+                    schedulesPublished++;
                 }
+            } catch (InterruptedException ex) {
+                Logger.getLogger(ScheduleBuilder.class.getName()).log(Level.SEVERE, null, ex);
             }
-        } catch (InterruptedException ex) {
-            Logger.getLogger(ScheduleBuilder.class.getName()).log(Level.SEVERE, null, ex);
+
         }
     }
 }

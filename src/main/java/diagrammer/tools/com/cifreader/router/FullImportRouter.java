@@ -9,7 +9,7 @@ import diagrammer.tools.com.cifreader.cifbuilder.CIFBuilder;
 import diagrammer.tools.com.cifreader.cifbuilder.EndOfFileBuilder;
 import diagrammer.tools.com.cifreader.cifbuilder.HeaderBuilder;
 import diagrammer.tools.com.cifreader.cifbuilder.LocationBuilder;
-import diagrammer.tools.com.cifreader.cifbuilder.ScheduleBuilderMultiOutputQueue;
+import diagrammer.tools.com.cifreader.cifbuilder.ScheduleBuilder;
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
 import diagrammer.tools.com.cifreader.cifrecord.fileheader.FileHeaderRecord;
 import diagrammer.tools.com.cifreader.cifrecord.location.LocationRecord;
@@ -48,7 +48,7 @@ public class FullImportRouter implements Runnable {
         CIFBuilder headerBuilder = new HeaderBuilder(this.headerQueue);
         CIFBuilder locationBuilder = new LocationBuilder(this.locationQueue);
         CIFBuilder assBuilder = new AssociationBuilder();
-        CIFBuilder scheduleBuilder = new ScheduleBuilderMultiOutputQueue(List.of(this.scheduleQueue, this.stationEventQueue));
+        CIFBuilder scheduleBuilder = new ScheduleBuilder(List.of(this.scheduleQueue, this.stationEventQueue));
         CIFBuilder endOfFileBuilder = new EndOfFileBuilder();
 
         // Used for routing to the appropriate parsers

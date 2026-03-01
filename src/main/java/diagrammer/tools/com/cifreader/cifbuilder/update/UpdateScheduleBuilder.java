@@ -5,7 +5,7 @@
 package diagrammer.tools.com.cifreader.cifbuilder.update;
 
 import diagrammer.tools.com.cifreader.cifbuilder.CIFBuilder;
-import diagrammer.tools.com.cifreader.cifbuilder.ScheduleBuilderMultiOutputQueue;
+import diagrammer.tools.com.cifreader.cifbuilder.ScheduleBuilder;
 import diagrammer.tools.com.cifreader.cifrecord.CIFParser;
 import diagrammer.tools.com.cifreader.cifrecord.cer.ChangeEnRouteParser;
 import diagrammer.tools.com.cifreader.cifrecord.cer.ChangeEnRouteRecord;
@@ -38,7 +38,7 @@ import java.util.logging.Logger;
  *
  * @author supershaun
  */
-public class UpdateScheduleBuilderMultiOutputQueue implements CIFBuilder {
+public class UpdateScheduleBuilder implements CIFBuilder {
 
     private final List<BlockingQueue<CIFBasicSchedule>> scheduleQueues;
     private final BlockingQueue<CIFBasicSchedule> deletedSchedules;
@@ -63,7 +63,7 @@ public class UpdateScheduleBuilderMultiOutputQueue implements CIFBuilder {
     private int schedulesPublishedCount = 0;
     private int rejectedScheduleCount = 0;
 
-    public UpdateScheduleBuilderMultiOutputQueue(List<BlockingQueue<CIFBasicSchedule>> scheduleQueues, BlockingQueue<CIFBasicSchedule> deletedSchedules) {
+    public UpdateScheduleBuilder(List<BlockingQueue<CIFBasicSchedule>> scheduleQueues, BlockingQueue<CIFBasicSchedule> deletedSchedules) {
         this.scheduleQueues = scheduleQueues;
         this.deletedSchedules = deletedSchedules;
         this.parsers = new HashMap<>();
@@ -224,7 +224,7 @@ public class UpdateScheduleBuilderMultiOutputQueue implements CIFBuilder {
                     rejectedScheduleCount++;
                 }
             } catch (InterruptedException ex) {
-                Logger.getLogger(ScheduleBuilderMultiOutputQueue.class.getName()).log(Level.SEVERE, null, ex);
+                Logger.getLogger(ScheduleBuilder.class.getName()).log(Level.SEVERE, null, ex);
                 Thread.currentThread().interrupt();
             }
         }
@@ -241,7 +241,7 @@ public class UpdateScheduleBuilderMultiOutputQueue implements CIFBuilder {
                 schedulesPublishedCount++;
             }
         } catch (InterruptedException ex) {
-            Logger.getLogger(ScheduleBuilderMultiOutputQueue.class.getName()).log(Level.SEVERE, null, ex);
+            Logger.getLogger(ScheduleBuilder.class.getName()).log(Level.SEVERE, null, ex);
             Thread.currentThread().interrupt();
         }
     }
