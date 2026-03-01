@@ -8,11 +8,11 @@ import diagrammer.tools.com.cifreader.cifbuilder.AssociationBuilder;
 import diagrammer.tools.com.cifreader.cifbuilder.CIFBuilder;
 import diagrammer.tools.com.cifreader.cifbuilder.EndOfFileBuilder;
 import diagrammer.tools.com.cifreader.cifbuilder.HeaderBuilder;
-import diagrammer.tools.com.cifreader.cifbuilder.LocationBuilder;
-import diagrammer.tools.com.cifreader.cifbuilder.ScheduleBuilderMultiOutputQueue;
+import diagrammer.tools.com.cifreader.cifbuilder.update.UpdateLocationBuilder;
+import diagrammer.tools.com.cifreader.cifbuilder.update.UpdateScheduleBuilderMultiOutputQueue;
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
 import diagrammer.tools.com.cifreader.cifrecord.fileheader.FileHeaderRecord;
-import diagrammer.tools.com.cifreader.cifrecord.location.LocationRecord;
+import diagrammer.tools.com.cifreader.cifrecord.location.CIFLocationUpdate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,8 +27,7 @@ public class UpdateImportRouter implements Runnable {
 
     private final BlockingQueue<String> stringQueue;
     private final BlockingQueue<FileHeaderRecord> headerQueue;
-    private final BlockingQueue<LocationRecord> upsertLocationQueue;
-    private final BlockingQueue<LocationRecord> deleteLocationQueue;
+    private final BlockingQueue<CIFLocationUpdate> upsertLocationQueue;
     private final BlockingQueue<CIFBasicSchedule> upsertScheduleQueue;
     private final BlockingQueue<CIFBasicSchedule> deleteScheduleQueue;
     private final BlockingQueue<CIFBasicSchedule> stationEventQueue;
@@ -37,24 +36,22 @@ public class UpdateImportRouter implements Runnable {
 
     public UpdateImportRouter(BlockingQueue<String> stringQueue, 
             BlockingQueue<FileHeaderRecord> headerQueue, 
-            BlockingQueue<LocationRecord> locationQueue, 
-            BlockingQueue<LocationRecord> deleteLocationQueue, 
+            BlockingQueue<CIFLocationUpdate> locationQueue,
             BlockingQueue<CIFBasicSchedule> scheduleQueue, 
             BlockingQueue<CIFBasicSchedule> deleteScheduleQueue, 
             BlockingQueue<CIFBasicSchedule> stationEventQueue) {
         this.stringQueue = stringQueue;
         this.headerQueue = headerQueue;
         this.upsertLocationQueue = locationQueue;
-        this.deleteLocationQueue = deleteLocationQueue;
         this.upsertScheduleQueue = scheduleQueue;
         this.deleteScheduleQueue = deleteScheduleQueue;
         this.stationEventQueue = stationEventQueue;
 
         // Used for parsing the file. Each bulider places a completed object on the queue for processing by other consumers.
         CIFBuilder headerBuilder = new HeaderBuilder(this.headerQueue);
-        CIFBuilder locationBuilder = new LocationBuilder(this.upsertLocationQueue);
+        CIFBuilder locationBuilder = new UpdateLocationBuilder(this.upsertLocationQueue);
         CIFBuilder assBuilder = new AssociationBuilder();
-        CIFBuilder scheduleBuilder = new ScheduleBuilderMultiOutputQueue(List.of(this.upsertScheduleQueue, this.stationEventQueue));
+        CIFBuilder scheduleBuilder = new UpdateScheduleBuilderMultiOutputQueue(List.of(this.upsertScheduleQueue, this.stationEventQueue), this.deleteScheduleQueue);
         CIFBuilder endOfFileBuilder = new EndOfFileBuilder();
 
         // Used for routing to the appropriate parsers
