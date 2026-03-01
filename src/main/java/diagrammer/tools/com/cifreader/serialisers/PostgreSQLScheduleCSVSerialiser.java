@@ -41,6 +41,7 @@ public class PostgreSQLScheduleCSVSerialiser implements Serialiser {
         var scheduleExtraNode = scheduleRecord.scheduleExtraRecord();
         var originNode = scheduleRecord.scheduleOrigin();
         var destNode = scheduleRecord.scheduleDest();
+        var action = headerNode.ACTION();
         
         var uid = headerNode.TRAIN_UID();
         var wttid = headerNode.TRAIN_IDENTITY();
@@ -54,7 +55,8 @@ public class PostgreSQLScheduleCSVSerialiser implements Serialiser {
         var startTime = originNode.WTT_DEP();
         var endTime = destNode.WTT_ARR();
 
-        var postgreSQLRecord = new PostgreSQLScheduleRecord(uid,
+        var postgreSQLRecord = new PostgreSQLScheduleRecord(action,
+                uid,
                 wttid,
                 stpInd,
                 startDate,

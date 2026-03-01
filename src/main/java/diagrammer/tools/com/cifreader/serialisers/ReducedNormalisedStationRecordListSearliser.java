@@ -5,7 +5,7 @@
 package diagrammer.tools.com.cifreader.serialisers;
 
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
-import diagrammer.tools.com.cifreader.cifrecord.composites.ReducedNormalisedStationEventRecord;
+import diagrammer.tools.com.cifreader.cifrecord.composites.StationEventRecord;
 import diagrammer.tools.com.cifreader.cifrecord.scheduleintermediate.ScheduleLocationIntermediateRecord;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -32,7 +32,7 @@ public class ReducedNormalisedStationRecordListSearliser implements Serialiser {
     private int dayOffset = 0;
 
     @Override
-    public List<ReducedNormalisedStationEventRecord> write(Record record) {
+    public List<StationEventRecord> write(Record record) {
         dayOffset = 0;
         
         CIFBasicSchedule scheduleRecord = (CIFBasicSchedule) record;
@@ -44,10 +44,10 @@ public class ReducedNormalisedStationRecordListSearliser implements Serialiser {
         var intermediateNodes = scheduleRecord.scheduleIntermediates();
 
         // For the result
-        List<ReducedNormalisedStationEventRecord> stationEvents = new ArrayList<>();
+        List<StationEventRecord> stationEvents = new ArrayList<>();
 
         // Origin Node
-        var originRecord = new ReducedNormalisedStationEventRecord(
+        var originRecord = new StationEventRecord(
                 headerNode.TRAIN_UID(),
                 headerNode.STP_INDICATOR(),
                 headerNode.START_DATE(),
@@ -77,7 +77,7 @@ public class ReducedNormalisedStationRecordListSearliser implements Serialiser {
             if (!currentRecord.WTT_PASS().isBlank()) {
                 eventPassesMidnight(currentRecord.WTT_PASS());
 
-                ReducedNormalisedStationEventRecord passRecord = new ReducedNormalisedStationEventRecord(
+                StationEventRecord passRecord = new StationEventRecord(
                         headerNode.TRAIN_UID(),
                         headerNode.STP_INDICATOR(),
                         headerNode.START_DATE(),
@@ -99,7 +99,7 @@ public class ReducedNormalisedStationRecordListSearliser implements Serialiser {
             } else {
                 eventPassesMidnight(currentRecord.WTT_ARR());
 
-                var arrRecord = new ReducedNormalisedStationEventRecord(headerNode.TRAIN_UID(),
+                var arrRecord = new StationEventRecord(headerNode.TRAIN_UID(),
                         headerNode.STP_INDICATOR(),
                         headerNode.START_DATE(),
                         legNo,
@@ -120,7 +120,7 @@ public class ReducedNormalisedStationRecordListSearliser implements Serialiser {
 
                 eventPassesMidnight(currentRecord.WTT_DEP());
 
-                var depRecord = new ReducedNormalisedStationEventRecord(
+                var depRecord = new StationEventRecord(
                         headerNode.TRAIN_UID(),
                         headerNode.STP_INDICATOR(),
                         headerNode.START_DATE(),
@@ -145,7 +145,7 @@ public class ReducedNormalisedStationRecordListSearliser implements Serialiser {
         // Destination nodes
         eventPassesMidnight(destNode.WTT_ARR());
 
-        var destinationRecord = new ReducedNormalisedStationEventRecord(
+        var destinationRecord = new StationEventRecord(
                 headerNode.TRAIN_UID(),
                 headerNode.STP_INDICATOR(),
                 headerNode.START_DATE(),

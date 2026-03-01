@@ -7,17 +7,17 @@ package diagrammer.tools.com.cifreader.pipeline;
 import diagrammer.tools.com.cifreader.CIFReaderConfig;
 import diagrammer.tools.com.cifreader.ProducerConsumerConfig;
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
-import diagrammer.tools.com.cifreader.cifrecord.composites.ReducedNormalisedStationEventRecord;
+import diagrammer.tools.com.cifreader.cifrecord.composites.StationEventRecord;
 import diagrammer.tools.com.cifreader.cifrecord.fileheader.FileHeaderRecord;
 import diagrammer.tools.com.cifreader.cifrecord.location.CIFLocationUpdate;
 import diagrammer.tools.com.cifreader.consumer.RecordConsumer;
 import diagrammer.tools.com.cifreader.consumer.RecordListConsumer;
-import diagrammer.tools.com.cifreader.transformer.ReducedNormalisedStationEventTransformer;
+import diagrammer.tools.com.cifreader.transformer.NormalisedStationEventTransformer;
 import diagrammer.tools.com.cifreader.producer.StringProducer;
 import diagrammer.tools.com.cifreader.router.UpdateImportRouter;
 import diagrammer.tools.com.cifreader.serialisers.CSVSerialiser;
 import diagrammer.tools.com.cifreader.serialisers.PostgreSQLDeleteScheduleSerialiser;
-import diagrammer.tools.com.cifreader.serialisers.PostgreSQLScheduleWithActionCSVSerialiser;
+import diagrammer.tools.com.cifreader.serialisers.PostgreSQLScheduleCSVSerialiser;
 import java.util.List;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
@@ -73,19 +73,19 @@ public class UpdateImportProducerConsumer implements Runnable {
         BlockingQueue<CIFBasicSchedule> scheduleQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<CIFBasicSchedule> scheduleDeleteQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<CIFBasicSchedule> stationEventQueue = new ArrayBlockingQueue<>(1000);
-        BlockingQueue<List<ReducedNormalisedStationEventRecord>> stationOutputEventQueue = new ArrayBlockingQueue<>(1000);
+        BlockingQueue<List<StationEventRecord>> stationOutputEventQueue = new ArrayBlockingQueue<>(1000);
         
         // Producer - reads in a full CIF file
         Runnable stringProducer = new StringProducer(INPUT_PATH, stringQueue);
 
         // Tranformers - consumes one queue and places objects on another queue
         Runnable router = new UpdateImportRouter(stringQueue, headerQueue, locationQueue, scheduleQueue, scheduleDeleteQueue, stationEventQueue);
-        Runnable stationEventTransformer = new ReducedNormalisedStationEventTransformer(stationEventQueue, stationOutputEventQueue);
+        Runnable stationEventTransformer = new NormalisedStationEventTransformer(stationEventQueue, stationOutputEventQueue);
 
         // Consumers - end up writing to disk
         Runnable headerConsumer = new RecordConsumer(new CSVSerialiser(), headerQueue, HEADER_PATH);
         Runnable locationConsumer = new RecordConsumer(new CSVSerialiser(), locationQueue, TIPLOCS_PATH);
-        Runnable scheduleConsumer = new RecordConsumer(new PostgreSQLScheduleWithActionCSVSerialiser(), scheduleQueue, SCHEDULE_PATH, 10000);
+        Runnable scheduleConsumer = new RecordConsumer(new PostgreSQLScheduleCSVSerialiser(), scheduleQueue, SCHEDULE_PATH, 10000);
         Runnable scheduleDeletionConsumer = new RecordConsumer(new PostgreSQLDeleteScheduleSerialiser(), scheduleDeleteQueue, SCHEDULE_DELETE_PATH, 10000);
         Runnable stationEventConsumer = new RecordListConsumer(new CSVSerialiser(), stationOutputEventQueue, STATION_EVENT_PATH);
         

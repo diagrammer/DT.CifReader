@@ -11,11 +11,7 @@ import java.util.concurrent.TimeUnit;
 
 public class DTCifReader {
 
-    public static void main(String[] args) {       
-        //ProducerConsumer pc = new ProducerConsumer();
-        
-        //pc.run();
-        
+    public static void main(String[] args) {        
         DirectoryScanner ds = new DirectoryScanner();
         
         List<UpdateImportProducerConsumer> jobs = ds.run();

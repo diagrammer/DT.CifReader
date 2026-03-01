@@ -4,7 +4,6 @@
  */
 package diagrammer.tools.com.cifreader;
 
-import diagrammer.tools.com.cifreader.consumer.ProducerConsumer;
 import diagrammer.tools.com.cifreader.pipeline.UpdateImportProducerConsumer;
 import java.io.File;
 import java.util.List;

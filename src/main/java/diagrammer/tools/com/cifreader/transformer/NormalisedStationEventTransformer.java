@@ -6,8 +6,8 @@ package diagrammer.tools.com.cifreader.transformer;
 
 import diagrammer.tools.com.cifreader.router.FullImportRouter;
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
-import diagrammer.tools.com.cifreader.cifrecord.composites.NormalisedStationEventRecord;
-import diagrammer.tools.com.cifreader.serialisers.NormalisedStationRecordListSearliser;
+import diagrammer.tools.com.cifreader.cifrecord.composites.StationEventRecord;
+import diagrammer.tools.com.cifreader.serialisers.ReducedNormalisedStationRecordListSearliser;
 import diagrammer.tools.com.cifreader.serialisers.Serialiser;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,15 +21,15 @@ import java.util.concurrent.TimeUnit;
 public class NormalisedStationEventTransformer implements Runnable {
 
     private final BlockingQueue<CIFBasicSchedule> scheduleQueue;
-    private final BlockingQueue<List<NormalisedStationEventRecord>> outputQueue;
-    private final Serialiser<List<NormalisedStationEventRecord>> serialiser;
+    private final BlockingQueue<List<StationEventRecord>> outputQueue;
+    private final Serialiser<List<StationEventRecord>> serialiser;
 
-    public final List<List<NormalisedStationEventRecord>> rejectedOfferings;
+    public final List<List<StationEventRecord>> rejectedOfferings;
 
-    public NormalisedStationEventTransformer(BlockingQueue<CIFBasicSchedule> scheduleQueue, BlockingQueue<List<NormalisedStationEventRecord>> outputQueue) {
+    public NormalisedStationEventTransformer(BlockingQueue<CIFBasicSchedule> scheduleQueue, BlockingQueue<List<StationEventRecord>> outputQueue) {
         this.scheduleQueue = scheduleQueue;
         this.outputQueue = outputQueue;
-        this.serialiser = new NormalisedStationRecordListSearliser();
+        this.serialiser = new ReducedNormalisedStationRecordListSearliser();
         this.rejectedOfferings = new ArrayList<>();
     }
 
@@ -50,7 +50,7 @@ public class NormalisedStationEventTransformer implements Runnable {
                     inputAttempt++;
                 } else {
                     if (!currentSchedule.scheduleHeader().STP_INDICATOR().equals("C")) {
-                        List<NormalisedStationEventRecord> events = serialiser.write(currentSchedule);
+                        List<StationEventRecord> events = serialiser.write(currentSchedule);
                         boolean offer = outputQueue.offer(events, 500, TimeUnit.MILLISECONDS);
 
                         if (!offer) {
