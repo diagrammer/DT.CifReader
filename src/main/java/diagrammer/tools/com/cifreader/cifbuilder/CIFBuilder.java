@@ -2,7 +2,7 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Interface.java to edit this template
  */
-package diagrammer.tools.com.cifreader.cifbuilder.full;
+package diagrammer.tools.com.cifreader.cifbuilder;
 
 import java.util.Set;
 

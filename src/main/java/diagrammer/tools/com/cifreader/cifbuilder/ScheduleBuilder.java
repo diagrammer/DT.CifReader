@@ -2,7 +2,7 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
-package diagrammer.tools.com.cifreader.cifbuilder.full;
+package diagrammer.tools.com.cifreader.cifbuilder;
 
 import diagrammer.tools.com.cifreader.cifrecord.CIFParser;
 import diagrammer.tools.com.cifreader.cifrecord.cer.ChangeEnRouteParser;
@@ -48,6 +48,7 @@ public class ScheduleBuilder implements CIFBuilder {
     private ScheduleLocationDestinationRecord destLoc;
 
     private List<CIFBasicSchedule> rejectedSchedules;
+    private CIFBuilder nextBuilder;
 
     private CIFBasicSchedule currentSchedule;
 

@@ -4,12 +4,10 @@
  */
 package diagrammer.tools.com.cifreader.cifbuilder.update;
 
-import diagrammer.tools.com.cifreader.cifbuilder.full.*;
-import diagrammer.tools.com.cifreader.cifrecord.locationamend.AmendLocationParser;
+import diagrammer.tools.com.cifreader.cifbuilder.CIFBuilder;
 import diagrammer.tools.com.cifreader.cifrecord.CIFParser;
-import diagrammer.tools.com.cifreader.cifrecord.locationdelete.DeleteLocationParser;
-import diagrammer.tools.com.cifreader.cifrecord.location.LocationParser;
-import diagrammer.tools.com.cifreader.cifrecord.location.LocationRecord;
+import diagrammer.tools.com.cifreader.cifrecord.location.FullLocationParser;
+import diagrammer.tools.com.cifreader.cifrecord.location.FullLocationRecord;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -26,44 +24,56 @@ import java.util.logging.Logger;
  */
 public class UpdateLocationBuilder implements CIFBuilder {
 
-    private final Map<String, CIFParser> parsers;
-    private final BlockingQueue<LocationRecord> locationQueue;
-    private final List<LocationRecord> rejectedLocs;
-    
-    public UpdateLocationBuilder(BlockingQueue<LocationRecord> locationQueue) {
-        this.locationQueue = locationQueue;
+    private final Map<String, CIFParser<FullLocationRecord>> parsers;
+    private final BlockingQueue<FullLocationRecord> upsertLocationQueue;
+    private final List<FullLocationRecord> rejectedLocs;
+
+    public UpdateLocationBuilder(BlockingQueue<FullLocationRecord> locationQueue) {
+        this.upsertLocationQueue = locationQueue;
         this.rejectedLocs = new ArrayList<>();
         this.parsers = new HashMap<>();
-        parsers.put("TI", new LocationParser());
-        parsers.put("TA", new AmendLocationParser());
-        parsers.put("TD", new DeleteLocationParser());
+
+        // Consistent with other buliders which does need different parsers in case you were wondering why no private final FullLocationParser.
+        parsers.put("TI", new FullLocationParser());
+        parsers.put("TA", new FullLocationParser());
+        parsers.put("TD", new FullLocationParser());
     }
 
     @Override
     public boolean addLine(String line) {
         String nextState = line.substring(0, 2);
-        LocationRecord locRecord = null;
+        FullLocationRecord locRecord = null;
 
         switch (nextState) {
             case ("TI"), ("TA"), ("TD") -> {
-                locRecord = (LocationRecord) parsers.get(nextState).parse(line);
-                
+                locRecord = parsers.get(nextState).parse(line);
+
+                if (locRecord == null) {
+                    Logger.getLogger(UpdateLocationBuilder.class.getName())
+                            .log(Level.WARNING,
+                                    "Location not queued {0}", line);
+
+                    // Correc type of record but line possibly dodgy (not of right length)
+                    return true;
+                }
+
                 try {
-                    boolean recordOffer = locationQueue.offer(locRecord, 500, TimeUnit.MILLISECONDS);
-                    
-                    if(!recordOffer) {
+                    boolean recordOffer = upsertLocationQueue.offer(locRecord, 500, TimeUnit.MILLISECONDS);
+
+                    if (!recordOffer) {
                         rejectedLocs.add(locRecord);
                     }
-                    
+
                 } catch (InterruptedException ex) {
                     Logger.getLogger(UpdateLocationBuilder.class.getName()).log(Level.SEVERE, null, ex);
+                    Thread.currentThread().interrupt();
                 }
             }
             default -> {
                 return false;
             }
         }
-        
+
         return true;
     }
 

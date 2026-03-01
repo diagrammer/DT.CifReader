@@ -2,7 +2,7 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
-package diagrammer.tools.com.cifreader.cifbuilder.full;
+package diagrammer.tools.com.cifreader.cifbuilder;
 
 import diagrammer.tools.com.cifreader.cifrecord.locationamend.AmendLocationParser;
 import diagrammer.tools.com.cifreader.cifrecord.CIFParser;
@@ -28,6 +28,8 @@ public class LocationBuilder implements CIFBuilder {
     private final Map<String, CIFParser> parsers;
     private final BlockingQueue<LocationRecord> locationQueue;
     private final List<LocationRecord> rejectedLocs;
+    
+    private CIFBuilder nextBuilder;
     
     public LocationBuilder(BlockingQueue<LocationRecord> locationQueue) {
         this.locationQueue = locationQueue;
@@ -69,5 +71,5 @@ public class LocationBuilder implements CIFBuilder {
     @Override
     public Set<String> getParsers() {
         return parsers.keySet();
-    }
+    } 
 }

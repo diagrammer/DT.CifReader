@@ -2,7 +2,7 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
-package diagrammer.tools.com.cifreader.cifbuilder.full;
+package diagrammer.tools.com.cifreader.cifbuilder;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -27,6 +27,8 @@ public class HeaderBuilder implements CIFBuilder {
     private final Map<String, CIFParser> parsers;
     private final BlockingQueue<FileHeaderRecord> headerQueue;
     private final List<FileHeaderRecord> rejectedHeader;
+    
+    private CIFBuilder nextBuilder;
     
     public HeaderBuilder(BlockingQueue<FileHeaderRecord> headerQueue) {
         this.headerQueue = headerQueue;

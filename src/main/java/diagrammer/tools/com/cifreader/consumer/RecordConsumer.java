@@ -72,7 +72,7 @@ public class RecordConsumer<T extends Record> implements Runnable {
                 }
             }
             
-            // Make sure we get the tale end
+            // Make sure we get the tail end
             bufferedWriter.flush();
         } catch (IOException ex) {
             System.getLogger(RecordConsumer.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);

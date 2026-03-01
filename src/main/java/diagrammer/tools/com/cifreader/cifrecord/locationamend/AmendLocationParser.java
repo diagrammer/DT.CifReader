@@ -89,7 +89,7 @@ public class AmendLocationParser implements CIFParser<AmendLocationRecord> {
                 fieldValues.get(LocationFieldEnum.PO_MCP), 
                 fieldValues.get(LocationFieldEnum.CRS), 
                 fieldValues.get(LocationFieldEnum.CAPRI_DESC),
-                fieldValues.get(LocationFieldEnum.NEW_TIPLOC),
+                fieldValues.get(LocationFieldEnum.NEW_TIPLOC).isEmpty() ? null : fieldValues.get(LocationFieldEnum.NEW_TIPLOC),
                 fieldValues.get(LocationFieldEnum.SPARE));
     }
 }

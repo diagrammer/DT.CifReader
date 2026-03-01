@@ -8,6 +8,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import diagrammer.tools.com.cifreader.cifrecord.CIFParser;
+import diagrammer.tools.com.cifreader.cifrecord.scheduleheader.ScheduleHeaderParser;
+import java.util.logging.Logger;
 
 /**
  *
@@ -27,14 +29,15 @@ public class ScheduleLocationDestinationParser implements CIFParser<ScheduleLoca
 
     private final Map<ScheduleLocationDestinationEnum, Integer> fieldLengths;
     private final Map<ScheduleLocationDestinationEnum, String> fieldValues;
-
+    private final Integer expectedLineLength;
+    
     private final StringBuilder stringBuilder;
 
     public ScheduleLocationDestinationParser() {
         this.stringBuilder = new StringBuilder();
         this.fieldLengths = new LinkedHashMap();
         this.fieldValues = new LinkedHashMap();
-
+        
         // Initialize default field lengths    
         setUpDefaults();
 
@@ -42,6 +45,8 @@ public class ScheduleLocationDestinationParser implements CIFParser<ScheduleLoca
             // Populate each field as empty string
             fieldValues.put(scheduleLocationDestinationField, "");
         }
+        
+        this.expectedLineLength = fieldLengths.values().stream().mapToInt((t) -> t).sum();
     }
 
     public void setUpDefaults() {
@@ -60,6 +65,15 @@ public class ScheduleLocationDestinationParser implements CIFParser<ScheduleLoca
 
     @Override
     public ScheduleLocationDestinationRecord parse(String line) {
+        if (line.length() != expectedLineLength) {
+            Logger.getLogger(ScheduleHeaderParser.class.getName())
+                    .log(java.util.logging.Level.WARNING,
+                            "Line length mismatch (expected {0}, actual {1}) for record {2}\n{3}",
+                            new Object[]{expectedLineLength, line.length(), line.substring(0, 2), line});
+            
+            return null;
+        }        
+        
         int fieldLength, currentPos = 0;
         String value = "";
 

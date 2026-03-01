@@ -4,7 +4,7 @@
  */
 package diagrammer.tools.com.cifreader.cifbuilder.update;
 
-import diagrammer.tools.com.cifreader.cifbuilder.full.*;
+import diagrammer.tools.com.cifreader.cifbuilder.CIFBuilder;
 import diagrammer.tools.com.cifreader.cifrecord.CIFParser;
 import diagrammer.tools.com.cifreader.cifrecord.cer.ChangeEnRouteParser;
 import diagrammer.tools.com.cifreader.cifrecord.cer.ChangeEnRouteRecord;

@@ -5,6 +5,7 @@
 package diagrammer.tools.com.cifreader;
 
 import diagrammer.tools.com.cifreader.consumer.ProducerConsumer;
+import diagrammer.tools.com.cifreader.pipeline.UpdateImportProducerConsumer;
 import java.io.File;
 import java.util.List;
 import java.util.Set;
@@ -17,7 +18,7 @@ import java.util.stream.Stream;
  */
 public class DirectoryScanner {
 
-    public List<ProducerConsumer> run() {
+    public List<UpdateImportProducerConsumer> run() {
         
         final DTCifReaderMode MODE = DTCifReaderMode.valueOf(CIFReaderConfig.get("dt.cifreader.run.mode"));
         final String TARGET_PATH = CIFReaderConfig.get("dt.cifreader.ciffile.target.path");
@@ -54,13 +55,13 @@ public class DirectoryScanner {
                         (directory) -> directory.mkdir()
                 );
         
-        List<ProducerConsumer> pc = fileNames.
+        List<UpdateImportProducerConsumer> pc = fileNames.
                 stream().
                 map(
                         (fileName) -> new ProducerConsumerConfig(UPDATEFILE_PATH + fileName, UPDATEFILE_PATH + "" + fileName + ".update/", MODE)
                 ).
                 map(
-                        (pathRecord) -> new ProducerConsumer(pathRecord)
+                        (pathRecord) -> new UpdateImportProducerConsumer(pathRecord)
                 ).
                 toList();
         
