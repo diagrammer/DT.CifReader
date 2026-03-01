@@ -59,8 +59,7 @@ public class ScheduleLocationDestinationParser implements CIFParser<ScheduleLoca
         fieldLengths.put(ScheduleLocationDestinationEnum.PLATFORM, 3);
         fieldLengths.put(ScheduleLocationDestinationEnum.PATH, 3);
         fieldLengths.put(ScheduleLocationDestinationEnum.ACTIVITY, 12);
-        fieldLengths.put(ScheduleLocationDestinationEnum.RESERVED, 3);
-        fieldLengths.put(ScheduleLocationDestinationEnum.SPARE, 34);
+        fieldLengths.put(ScheduleLocationDestinationEnum.SPARE, 43);
     }
 
     @Override
@@ -93,7 +92,6 @@ public class ScheduleLocationDestinationParser implements CIFParser<ScheduleLoca
                 fieldValues.get(ScheduleLocationDestinationEnum.PLATFORM),
                 fieldValues.get(ScheduleLocationDestinationEnum.PATH),
                 fieldValues.get(ScheduleLocationDestinationEnum.ACTIVITY),
-                fieldValues.get(ScheduleLocationDestinationEnum.RESERVED),
                 fieldValues.get(ScheduleLocationDestinationEnum.SPARE));
     }
 

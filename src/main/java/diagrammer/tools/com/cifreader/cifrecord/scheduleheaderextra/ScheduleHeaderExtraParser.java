@@ -49,6 +49,7 @@ public class ScheduleHeaderExtraParser implements CIFParser<ScheduleHeaderExtraR
         fieldLengths.put(ScheduleHeaderExtraFieldEnum.APPLICABLE_TT, 2);
         fieldLengths.put(ScheduleHeaderExtraFieldEnum.RSID, 8);
         fieldLengths.put(ScheduleHeaderExtraFieldEnum.DATA_SOURCE, 1);
+        fieldLengths.put(ScheduleHeaderExtraFieldEnum.SPARE, 56);
     }
 
     @Override

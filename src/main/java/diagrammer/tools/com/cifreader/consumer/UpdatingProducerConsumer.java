@@ -5,7 +5,6 @@
 package diagrammer.tools.com.cifreader.consumer;
 
 import diagrammer.tools.com.cifreader.transformer.ReducedNormalisedStationEventTransformer;
-import diagrammer.tools.com.cifreader.router.FullImportRouter;
 import diagrammer.tools.com.cifreader.producer.StringProducer;
 import diagrammer.tools.com.cifreader.CIFReaderConfig;
 import diagrammer.tools.com.cifreader.ProducerConsumerConfig;
@@ -16,8 +15,10 @@ import java.util.concurrent.BlockingQueue;
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
 import diagrammer.tools.com.cifreader.cifrecord.composites.ReducedNormalisedStationEventRecord;
 import diagrammer.tools.com.cifreader.cifrecord.fileheader.FileHeaderRecord;
-import diagrammer.tools.com.cifreader.cifrecord.location.LocationRecord;
+import diagrammer.tools.com.cifreader.cifrecord.location.CIFLocationUpdate;
+import diagrammer.tools.com.cifreader.router.UpdateImportRouter;
 import diagrammer.tools.com.cifreader.serialisers.CSVSerialiser;
+import diagrammer.tools.com.cifreader.serialisers.PostgreSQLDeleteScheduleSerialiser;
 import diagrammer.tools.com.cifreader.serialisers.PostgreSQLScheduleWithActionCSVSerialiser;
 
 /**
@@ -34,6 +35,7 @@ public class UpdatingProducerConsumer implements Runnable {
     private final String HEADER_PATH;
     private final String TIPLOCS_PATH;
     private final String SCHEDULE_PATH;
+    private final String SCHEDULE_DELETE_PATH;
     private final String STATION_EVENT_PATH;
 
     public UpdatingProducerConsumer() {
@@ -45,6 +47,7 @@ public class UpdatingProducerConsumer implements Runnable {
         HEADER_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.header.csv");
         TIPLOCS_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.location.csv");
         SCHEDULE_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.schedule.csv");
+        SCHEDULE_DELETE_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.schedule.delete.csv");
         STATION_EVENT_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.events.csv");
     }
 
@@ -56,6 +59,7 @@ public class UpdatingProducerConsumer implements Runnable {
         HEADER_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.header.csv");
         TIPLOCS_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.location.csv");
         SCHEDULE_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.schedule.csv");
+        SCHEDULE_DELETE_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.schedule.delete.csv");
         STATION_EVENT_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.events.csv");
     }
 
@@ -68,8 +72,9 @@ public class UpdatingProducerConsumer implements Runnable {
         // Queueing Setups for all modes
         BlockingQueue<String> stringQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<FileHeaderRecord> headerQueue = new ArrayBlockingQueue<>(1);
-        BlockingQueue<LocationRecord> locationQueue = new ArrayBlockingQueue<>(1000);
+        BlockingQueue<CIFLocationUpdate> locationQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<CIFBasicSchedule> scheduleQueue = new ArrayBlockingQueue<>(1000);
+        BlockingQueue<CIFBasicSchedule> scheduleDeletionQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<CIFBasicSchedule> stationEventQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<List<ReducedNormalisedStationEventRecord>> stationOutputEventQueue = new ArrayBlockingQueue<>(1000);
 
@@ -77,13 +82,14 @@ public class UpdatingProducerConsumer implements Runnable {
         Runnable stringProducer = new StringProducer(INPUT_PATH, stringQueue);
 
         // Tranformers - consumes one queue and places objects on another queue
-        Runnable router = new FullImportRouter(stringQueue, headerQueue, locationQueue, scheduleQueue, stationEventQueue);
+        Runnable router = new UpdateImportRouter(stringQueue, headerQueue, locationQueue, scheduleQueue, scheduleDeletionQueue, stationEventQueue);
         Runnable stationEventTransformer = new ReducedNormalisedStationEventTransformer(stationEventQueue, stationOutputEventQueue);
 
         // Consumers - end up writing to disk
         Runnable headerConsumer = new RecordConsumer(new CSVSerialiser(), headerQueue, HEADER_PATH);
         Runnable locationConsumer = new RecordConsumer(new CSVSerialiser(), locationQueue, TIPLOCS_PATH);
         Runnable scheduleConsumer = new RecordConsumer(new PostgreSQLScheduleWithActionCSVSerialiser(), scheduleQueue, SCHEDULE_PATH, 10000);
+        Runnable scheduleDeletionConsumer = new RecordConsumer(new PostgreSQLDeleteScheduleSerialiser(), scheduleDeletionQueue, SCHEDULE_DELETE_PATH);
         Runnable stationEventConsumer = new RecordListConsumer(new CSVSerialiser(), stationOutputEventQueue, STATION_EVENT_PATH);
 
         // Start it off!
@@ -92,6 +98,7 @@ public class UpdatingProducerConsumer implements Runnable {
         Thread headerThread = Thread.ofVirtual().name("headerConsumer").start(headerConsumer);
         Thread locationThread = Thread.ofVirtual().name("locationConsumer").start(locationConsumer);
         Thread scheduleThread = Thread.ofVirtual().name("scheduleConsumer").start(scheduleConsumer);
+        Thread scheduleDeletionThread = Thread.ofVirtual().name("scheduleDeleteConsumer").start(scheduleDeletionConsumer);
         Thread stationEventThread = Thread.ofVirtual().name("scheduleToEventTransformer").start(stationEventTransformer);
         Thread stationEventConsumerThread = Thread.ofVirtual().name("stationEventConsumer").start(stationEventConsumer);
 
@@ -101,6 +108,7 @@ public class UpdatingProducerConsumer implements Runnable {
             headerThread.join();
             locationThread.join();
             scheduleThread.join();
+            scheduleDeletionThread.join();
             stationEventThread.join();
             stationEventConsumerThread.join();
         } catch (InterruptedException ex) {

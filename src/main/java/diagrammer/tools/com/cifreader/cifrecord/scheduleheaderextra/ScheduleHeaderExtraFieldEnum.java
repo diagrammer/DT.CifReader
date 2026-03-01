@@ -19,5 +19,5 @@ Spare                       57
  * @author supershaun
  */
 public enum ScheduleHeaderExtraFieldEnum {
-     RECORD, TRACTION_CLASS, UIC_CODE, ATOC_CODE, APPLICABLE_TT, RSID, DATA_SOURCE
+     RECORD, TRACTION_CLASS, UIC_CODE, ATOC_CODE, APPLICABLE_TT, RSID, DATA_SOURCE, SPARE
 }

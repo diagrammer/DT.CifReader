@@ -7,7 +7,7 @@ package diagrammer.tools.com.cifreader.cifbuilder.update;
 import diagrammer.tools.com.cifreader.cifbuilder.CIFBuilder;
 import diagrammer.tools.com.cifreader.cifrecord.CIFParser;
 import diagrammer.tools.com.cifreader.cifrecord.location.FullLocationParser;
-import diagrammer.tools.com.cifreader.cifrecord.location.FullLocationRecord;
+import diagrammer.tools.com.cifreader.cifrecord.location.CIFLocationUpdate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -24,11 +24,11 @@ import java.util.logging.Logger;
  */
 public class UpdateLocationBuilder implements CIFBuilder {
 
-    private final Map<String, CIFParser<FullLocationRecord>> parsers;
-    private final BlockingQueue<FullLocationRecord> upsertLocationQueue;
-    private final List<FullLocationRecord> rejectedLocs;
+    private final Map<String, CIFParser<CIFLocationUpdate>> parsers;
+    private final BlockingQueue<CIFLocationUpdate> upsertLocationQueue;
+    private final List<CIFLocationUpdate> rejectedLocs;
 
-    public UpdateLocationBuilder(BlockingQueue<FullLocationRecord> locationQueue) {
+    public UpdateLocationBuilder(BlockingQueue<CIFLocationUpdate> locationQueue) {
         this.upsertLocationQueue = locationQueue;
         this.rejectedLocs = new ArrayList<>();
         this.parsers = new HashMap<>();
@@ -42,7 +42,7 @@ public class UpdateLocationBuilder implements CIFBuilder {
     @Override
     public boolean addLine(String line) {
         String nextState = line.substring(0, 2);
-        FullLocationRecord locRecord = null;
+        CIFLocationUpdate locRecord = null;
 
         switch (nextState) {
             case ("TI"), ("TA"), ("TD") -> {

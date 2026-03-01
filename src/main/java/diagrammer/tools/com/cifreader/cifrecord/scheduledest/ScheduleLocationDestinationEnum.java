@@ -22,5 +22,5 @@ package diagrammer.tools.com.cifreader.cifrecord.scheduledest;
  * @author supershaun
  */
 public enum ScheduleLocationDestinationEnum {
-    RECORD, LOCATION, WTT_ARR, PUB_ARR, PLATFORM, PATH, ACTIVITY, RESERVED, SPARE
+    RECORD, LOCATION, WTT_ARR, PUB_ARR, PLATFORM, PATH, ACTIVITY, SPARE
 }

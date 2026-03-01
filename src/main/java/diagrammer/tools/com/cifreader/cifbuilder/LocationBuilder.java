@@ -29,8 +29,6 @@ public class LocationBuilder implements CIFBuilder {
     private final BlockingQueue<LocationRecord> locationQueue;
     private final List<LocationRecord> rejectedLocs;
     
-    private CIFBuilder nextBuilder;
-    
     public LocationBuilder(BlockingQueue<LocationRecord> locationQueue) {
         this.locationQueue = locationQueue;
         this.rejectedLocs = new ArrayList<>();

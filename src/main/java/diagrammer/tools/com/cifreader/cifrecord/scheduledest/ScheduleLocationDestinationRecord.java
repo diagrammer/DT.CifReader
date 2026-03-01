@@ -28,11 +28,10 @@ public record ScheduleLocationDestinationRecord(String RECORD,
         String PLATFORM,
         String PATH,
         String ACTIVITY,
-        String RESERVED,
         String SPARE
         ) {
     
     public ScheduleLocationDestinationRecord() {
-        this("", "", "", "", "", "", "", "", "");
+        this("", "", "", "", "", "", "", "");
     }
 }

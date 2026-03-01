@@ -10,7 +10,7 @@ import com.opencsv.bean.CsvBindByPosition;
  *
  * @author supershaun
  */
-public record FullLocationRecord(@CsvBindByPosition(position = 0) String recordAction,
+public record CIFLocationUpdate(@CsvBindByPosition(position = 0) String recordAction,
         @CsvBindByPosition(position = 1)String tiploc,
         @CsvBindByPosition(position = 2)String capsId,
         @CsvBindByPosition(position = 3)String nalco,

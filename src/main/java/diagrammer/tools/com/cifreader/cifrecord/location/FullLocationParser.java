@@ -27,7 +27,7 @@ import java.util.logging.Logger;
  *
  * @author supershaun
  */
-public class FullLocationParser implements CIFParser<FullLocationRecord> {
+public class FullLocationParser implements CIFParser<CIFLocationUpdate> {
 
     private final Map<LocationFieldEnum, Integer> fieldLengths;
     private final Map<LocationFieldEnum, String> fieldValues;
@@ -68,7 +68,7 @@ public class FullLocationParser implements CIFParser<FullLocationRecord> {
     }
 
     @Override
-    public FullLocationRecord parse(String line) {
+    public CIFLocationUpdate parse(String line) {
         // Line is not expected length! Could cause use some issues!
         if (line.length() != expectedLineLength) {
             Logger.getLogger(UpdateLocationBuilder.class.getName())
@@ -90,7 +90,7 @@ public class FullLocationParser implements CIFParser<FullLocationRecord> {
             fieldValues.put(field, value);
         }
 
-        return new FullLocationRecord(
+        return new CIFLocationUpdate(
                 fieldValues.get(LocationFieldEnum.ACTION),
                 fieldValues.get(LocationFieldEnum.TIPLOC),
                 fieldValues.get(LocationFieldEnum.CAPS),

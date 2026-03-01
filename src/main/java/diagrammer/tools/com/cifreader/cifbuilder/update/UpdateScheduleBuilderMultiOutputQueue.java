@@ -118,7 +118,7 @@ public class UpdateScheduleBuilderMultiOutputQueue implements CIFBuilder {
                             new ScheduleLocationDestinationRecord(),
                             List.of());
 
-                    enqueueCurrentSchedule();
+                    enqueueDeletedSchedule();
                     resetBuilder();
 
                     return true;
@@ -147,6 +147,7 @@ public class UpdateScheduleBuilderMultiOutputQueue implements CIFBuilder {
             }
             case ("LO") -> {
                 originLoc = (ScheduleLocationOriginRecord) parsers.get("LO").parse(line);
+                
                 if (originLoc == null) {
                     rejectScheduleLine(nextState, line);
 
@@ -203,12 +204,12 @@ public class UpdateScheduleBuilderMultiOutputQueue implements CIFBuilder {
     }
 
     private void resetBuilder() {
-        header = null;
-        extraHeader = null;
-        originLoc = null;
+        header = new ScheduleHeaderRecord();
+        extraHeader = new ScheduleHeaderExtraRecord();
+        originLoc = new ScheduleLocationOriginRecord();
         intermediateLocs = new ArrayList<>();
         cers = new ArrayList<>();
-        destLoc = null;
+        destLoc = new ScheduleLocationDestinationRecord();
     }
 
     private void enqueueCurrentSchedule() {
@@ -220,7 +221,7 @@ public class UpdateScheduleBuilderMultiOutputQueue implements CIFBuilder {
                     rejectedSchedules.get(scheduleQueue).add(currentSchedule);
                 } else {
                     // Schedule was published!
-                    schedulesPublishedCount++;
+                    rejectedScheduleCount++;
                 }
             } catch (InterruptedException ex) {
                 Logger.getLogger(ScheduleBuilderMultiOutputQueue.class.getName()).log(Level.SEVERE, null, ex);
