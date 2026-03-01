@@ -2,8 +2,9 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
-package diagrammer.tools.com.cifreader.cifbuilder;
+package diagrammer.tools.com.cifreader.cifbuilder.update;
 
+import diagrammer.tools.com.cifreader.cifbuilder.full.*;
 import diagrammer.tools.com.cifreader.cifrecord.CIFParser;
 import diagrammer.tools.com.cifreader.cifrecord.cer.ChangeEnRouteParser;
 import diagrammer.tools.com.cifreader.cifrecord.cer.ChangeEnRouteRecord;
@@ -33,9 +34,10 @@ import java.util.logging.Logger;
  *
  * @author supershaun
  */
-public class ScheduleBuilder implements CIFBuilder {
+public class UpdateScheduleBuilder implements CIFBuilder {
 
     private final BlockingQueue<CIFBasicSchedule> scheduleQueue;
+    private final BlockingQueue<CIFBasicSchedule> deletedScheduleQueue;
 
     private final Map<String, CIFParser> parsers;
 
@@ -48,14 +50,14 @@ public class ScheduleBuilder implements CIFBuilder {
     private ScheduleLocationDestinationRecord destLoc;
 
     private List<CIFBasicSchedule> rejectedSchedules;
-    private CIFBuilder nextBuilder;
 
     private CIFBasicSchedule currentSchedule;
 
-    private int i = 0;
+    private int schedulesProcessed = 0;
 
-    public ScheduleBuilder(BlockingQueue<CIFBasicSchedule> scheduleQueue) {
+    public UpdateScheduleBuilder(BlockingQueue<CIFBasicSchedule> scheduleQueue, BlockingQueue<CIFBasicSchedule> deletedSchedulesQueue) {
         this.scheduleQueue = scheduleQueue;
+        this.deletedScheduleQueue = deletedSchedulesQueue;
         this.parsers = new HashMap<>();
         this.intermediateLocs = new ArrayList<>();
         this.rejectedSchedules = new ArrayList<>();
@@ -121,16 +123,6 @@ public class ScheduleBuilder implements CIFBuilder {
         return parsers.keySet();
     }
 
-    @Override
-    public CIFBuilder getNextBuilder() {
-        return nextBuilder;
-    }
-
-    @Override
-    public void setNextBuilder(CIFBuilder nextBuilder) {
-        this.nextBuilder = nextBuilder;
-    }
-
     private void resetBuilder() {
         header = null;
         extraHeader = null;
@@ -141,21 +133,29 @@ public class ScheduleBuilder implements CIFBuilder {
     }
 
     private void enqueueCurrentSchedule() {
+        // Decide which queue to publish to
+        var queue = scheduleQueue;
+
+        // Are we deleting?
+        if(currentSchedule.scheduleHeader().ACTION().equals("D")) {
+            queue = deletedScheduleQueue; 
+        }
+        
         try {
-            boolean scheduleOffer = scheduleQueue.offer(currentSchedule, 500, TimeUnit.MILLISECONDS);
+            boolean scheduleOffer = queue.offer(currentSchedule, 500, TimeUnit.MILLISECONDS);
 
             if (!scheduleOffer) {
                 rejectedSchedules.add(currentSchedule);
                 //System.out.println("ScheduleBuilder::addLine - Schedule rejected!");
             } else {
                 // Publish the schedule!
-                i++;
-                if (i % 1000 == 0) {
-                    System.out.println(i + " schedules published");
+                schedulesProcessed++;
+                if (schedulesProcessed % 1000 == 0) {
+                    System.out.println(schedulesProcessed + " schedules published");
                 }
             }
         } catch (InterruptedException ex) {
-            Logger.getLogger(ScheduleBuilder.class.getName()).log(Level.SEVERE, null, ex);
+            Logger.getLogger(UpdateScheduleBuilder.class.getName()).log(Level.SEVERE, null, ex);
         }
     }
 }
