@@ -9,5 +9,5 @@ package diagrammer.tools.com.cifreader;
  * @author supershaun
  */
 public enum DTCifReaderMode {
-    FULL, UPDATE
+    FULL, UPDATE, VALIDATE
 }

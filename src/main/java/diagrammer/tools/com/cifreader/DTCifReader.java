@@ -3,7 +3,7 @@
  */
 package diagrammer.tools.com.cifreader;
 
-import diagrammer.tools.com.cifreader.pc.ProducerConsumer;
+import diagrammer.tools.com.cifreader.consumer.ProducerConsumer;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;

@@ -8,7 +8,7 @@ import diagrammer.tools.com.cifreader.cifrecord.locationamend.AmendLocationParse
 import diagrammer.tools.com.cifreader.cifrecord.CIFParser;
 import diagrammer.tools.com.cifreader.cifrecord.locationdelete.DeleteLocationParser;
 import diagrammer.tools.com.cifreader.cifrecord.location.LocationParser;
-import diagrammer.tools.com.cifreader.cifrecord.location.InsertLocationRecord;
+import diagrammer.tools.com.cifreader.cifrecord.location.LocationRecord;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -26,12 +26,12 @@ import java.util.logging.Logger;
 public class LocationBuilder implements CIFBuilder {
 
     private final Map<String, CIFParser> parsers;
-    private final BlockingQueue<InsertLocationRecord> locationQueue;
-    private final List<InsertLocationRecord> rejectedLocs;
+    private final BlockingQueue<LocationRecord> locationQueue;
+    private final List<LocationRecord> rejectedLocs;
     
     private CIFBuilder nextBuilder;
     
-    public LocationBuilder(BlockingQueue<InsertLocationRecord> locationQueue) {
+    public LocationBuilder(BlockingQueue<LocationRecord> locationQueue) {
         this.locationQueue = locationQueue;
         this.rejectedLocs = new ArrayList<>();
         this.parsers = new HashMap<>();
@@ -43,11 +43,11 @@ public class LocationBuilder implements CIFBuilder {
     @Override
     public boolean addLine(String line) {
         String nextState = line.substring(0, 2);
-        InsertLocationRecord locRecord = null;
+        LocationRecord locRecord = null;
 
         switch (nextState) {
             case ("TI"), ("TA"), ("TD") -> {
-                locRecord = (InsertLocationRecord) parsers.get(nextState).parse(line);
+                locRecord = (LocationRecord) parsers.get(nextState).parse(line);
                 
                 try {
                     boolean recordOffer = locationQueue.offer(locRecord, 500, TimeUnit.MILLISECONDS);

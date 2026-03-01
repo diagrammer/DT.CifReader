@@ -1,0 +1,110 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ */
+package diagrammer.tools.com.cifreader.pipeline;
+
+import diagrammer.tools.com.cifreader.CIFReaderConfig;
+import diagrammer.tools.com.cifreader.ProducerConsumerConfig;
+import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
+import diagrammer.tools.com.cifreader.cifrecord.composites.ReducedNormalisedStationEventRecord;
+import diagrammer.tools.com.cifreader.cifrecord.fileheader.FileHeaderRecord;
+import diagrammer.tools.com.cifreader.cifrecord.location.LocationRecord;
+import diagrammer.tools.com.cifreader.router.FullImportRouter;
+import diagrammer.tools.com.cifreader.consumer.RecordConsumer;
+import diagrammer.tools.com.cifreader.consumer.RecordListConsumer;
+import diagrammer.tools.com.cifreader.transformer.ReducedNormalisedStationEventTransformer;
+import diagrammer.tools.com.cifreader.producer.StringProducer;
+import diagrammer.tools.com.cifreader.serialisers.CSVSerialiser;
+import diagrammer.tools.com.cifreader.serialisers.PostgreSQLScheduleWithActionCSVSerialiser;
+import java.util.List;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.BlockingQueue;
+
+/**
+ *
+ * @author supershaun
+ */
+public class FullImportProducerConsumer implements Runnable {
+
+    // Paths
+    private final String INPUT_PATH;
+    private final String OUTPUT_PATH;
+
+    // Inidivdual File Paths
+    private final String HEADER_PATH;
+    private final String TIPLOCS_PATH;
+    private final String SCHEDULE_PATH;
+    private final String STATION_EVENT_PATH;
+
+    public FullImportProducerConsumer() {
+        // Paths
+        INPUT_PATH = CIFReaderConfig.get("input.file.path");
+        OUTPUT_PATH = CIFReaderConfig.get("output.file.path");
+
+        // Inidivdual File Paths
+        HEADER_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.header.csv");
+        TIPLOCS_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.location.csv");
+        SCHEDULE_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.schedule.csv");
+        STATION_EVENT_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.events.csv");
+    }
+
+    public FullImportProducerConsumer(ProducerConsumerConfig pcc) {
+        INPUT_PATH = pcc.inputPath();
+        OUTPUT_PATH = pcc.outputPath();
+
+        // Inidivdual File Paths
+        HEADER_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.header.csv");
+        TIPLOCS_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.location.csv");
+        SCHEDULE_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.schedule.csv");
+        STATION_EVENT_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.events.csv");
+    }
+    
+    @Override
+    public void run() {
+        // Build queues
+        BlockingQueue<String> stringQueue = new ArrayBlockingQueue<>(1000);
+        BlockingQueue<FileHeaderRecord> headerQueue = new ArrayBlockingQueue<>(1);
+        BlockingQueue<LocationRecord> locationQueue = new ArrayBlockingQueue<>(1000);
+        BlockingQueue<CIFBasicSchedule> scheduleQueue = new ArrayBlockingQueue<>(1000);
+        BlockingQueue<CIFBasicSchedule> stationEventQueue = new ArrayBlockingQueue<>(1000);
+        BlockingQueue<List<ReducedNormalisedStationEventRecord>> stationOutputEventQueue = new ArrayBlockingQueue<>(1000);
+        
+        // Producer - reads in a full CIF file
+        Runnable stringProducer = new StringProducer(INPUT_PATH, stringQueue);
+
+        // Tranformers - consumes one queue and places objects on another queue
+        Runnable router = new FullImportRouter(stringQueue, headerQueue, locationQueue, scheduleQueue, stationEventQueue);
+        Runnable stationEventTransformer = new ReducedNormalisedStationEventTransformer(stationEventQueue, stationOutputEventQueue);
+
+        // Consumers - end up writing to disk
+        Runnable headerConsumer = new RecordConsumer(new CSVSerialiser(), headerQueue, HEADER_PATH);
+        Runnable locationConsumer = new RecordConsumer(new CSVSerialiser(), locationQueue, TIPLOCS_PATH);
+        Runnable scheduleConsumer = new RecordConsumer(new PostgreSQLScheduleWithActionCSVSerialiser(), scheduleQueue, SCHEDULE_PATH, 10000);
+        Runnable stationEventConsumer = new RecordListConsumer(new CSVSerialiser(), stationOutputEventQueue, STATION_EVENT_PATH);
+        
+        List<NamedTask> tasks = List.of(
+            new NamedTask("producer", stringProducer),
+            new NamedTask("router", router),
+            new NamedTask("headerConsumer", headerConsumer),
+            new NamedTask("locationConsumer", locationConsumer),
+            new NamedTask("scheduleConsumer", scheduleConsumer),
+            new NamedTask("stationEventTansformer", stationEventTransformer),
+            new NamedTask("stationEventConsumer", stationEventConsumer)
+        );
+        
+        new CifPipelineRunner().runAll(tasks);
+        
+        /*
+                    startingThread.join();
+            routingThread.join();
+            headerThread.join();
+            locationThread.join();
+            scheduleThread.join();
+            stationEventThread.join();
+            stationEventConsumerThread.join();
+        */
+        
+        throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
+    }
+}

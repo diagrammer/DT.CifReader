@@ -4,7 +4,7 @@
  */
 package diagrammer.tools.com.cifreader;
 
-import diagrammer.tools.com.cifreader.pc.ProducerConsumer;
+import diagrammer.tools.com.cifreader.consumer.ProducerConsumer;
 import java.io.File;
 import java.util.List;
 import java.util.Set;
@@ -18,6 +18,8 @@ import java.util.stream.Stream;
 public class DirectoryScanner {
 
     public List<ProducerConsumer> run() {
+        
+        final DTCifReaderMode MODE = DTCifReaderMode.valueOf(CIFReaderConfig.get("dt.cifreader.run.mode"));
         final String TARGET_PATH = CIFReaderConfig.get("dt.cifreader.ciffile.target.path");
         final String FULLFILE_PATH = TARGET_PATH + CIFReaderConfig.get("dt.cifreader.ciffile.full.path");
         final String UPDATEFILE_PATH = TARGET_PATH + CIFReaderConfig.get("dt.cifreader.ciffile.update.path");
@@ -27,15 +29,15 @@ public class DirectoryScanner {
                 of(
                     new File(UPDATEFILE_PATH).listFiles()
                 ).
-                limit(
-                        MAX_FILES
-                ).
                 filter(
                         (file) -> file.isFile()
                 ).
                 map(File::getName).
                 filter(
                         (fileName) -> fileName.matches("^\\d{8}_\\d{4}-Update(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)CIF$")
+                ).
+                limit(
+                        MAX_FILES
                 ).
                 collect(Collectors.toSet());
         
@@ -55,7 +57,7 @@ public class DirectoryScanner {
         List<ProducerConsumer> pc = fileNames.
                 stream().
                 map(
-                        (fileName) -> new ProducerConsumerConfig(UPDATEFILE_PATH + fileName, UPDATEFILE_PATH + "" + fileName + ".update/")
+                        (fileName) -> new ProducerConsumerConfig(UPDATEFILE_PATH + fileName, UPDATEFILE_PATH + "" + fileName + ".update/", MODE)
                 ).
                 map(
                         (pathRecord) -> new ProducerConsumer(pathRecord)

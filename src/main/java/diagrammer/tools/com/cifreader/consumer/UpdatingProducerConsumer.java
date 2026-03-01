@@ -2,8 +2,11 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
-package diagrammer.tools.com.cifreader.pc;
+package diagrammer.tools.com.cifreader.consumer;
 
+import diagrammer.tools.com.cifreader.transformer.ReducedNormalisedStationEventTransformer;
+import diagrammer.tools.com.cifreader.router.FullImportRouter;
+import diagrammer.tools.com.cifreader.producer.StringProducer;
 import diagrammer.tools.com.cifreader.CIFReaderConfig;
 import diagrammer.tools.com.cifreader.ProducerConsumerConfig;
 import java.util.List;
@@ -13,7 +16,7 @@ import java.util.concurrent.BlockingQueue;
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
 import diagrammer.tools.com.cifreader.cifrecord.composites.ReducedNormalisedStationEventRecord;
 import diagrammer.tools.com.cifreader.cifrecord.fileheader.FileHeaderRecord;
-import diagrammer.tools.com.cifreader.cifrecord.location.InsertLocationRecord;
+import diagrammer.tools.com.cifreader.cifrecord.location.LocationRecord;
 import diagrammer.tools.com.cifreader.serialisers.CSVSerialiser;
 import diagrammer.tools.com.cifreader.serialisers.PostgreSQLScheduleWithActionCSVSerialiser;
 
@@ -21,7 +24,7 @@ import diagrammer.tools.com.cifreader.serialisers.PostgreSQLScheduleWithActionCS
  *
  * @author supershaun
  */
-public class ProducerConsumer implements Runnable {
+public class UpdatingProducerConsumer implements Runnable {
 
     // Paths
     private final String INPUT_PATH;
@@ -33,7 +36,7 @@ public class ProducerConsumer implements Runnable {
     private final String SCHEDULE_PATH;
     private final String STATION_EVENT_PATH;
 
-    public ProducerConsumer() {
+    public UpdatingProducerConsumer() {
         // Paths
         INPUT_PATH = CIFReaderConfig.get("input.file.path");
         OUTPUT_PATH = CIFReaderConfig.get("output.file.path");
@@ -45,7 +48,7 @@ public class ProducerConsumer implements Runnable {
         STATION_EVENT_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.events.csv");
     }
 
-    public ProducerConsumer(ProducerConsumerConfig pcc) {
+    public UpdatingProducerConsumer(ProducerConsumerConfig pcc) {
         INPUT_PATH = pcc.inputPath();
         OUTPUT_PATH = pcc.outputPath();
 
@@ -62,10 +65,10 @@ public class ProducerConsumer implements Runnable {
         // Outputting to:
         System.out.println("output.file.path : " + CIFReaderConfig.get("output.file.path"));
 
-        // Queueing Setups
+        // Queueing Setups for all modes
         BlockingQueue<String> stringQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<FileHeaderRecord> headerQueue = new ArrayBlockingQueue<>(1);
-        BlockingQueue<InsertLocationRecord> locationQueue = new ArrayBlockingQueue<>(1000);
+        BlockingQueue<LocationRecord> locationQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<CIFBasicSchedule> scheduleQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<CIFBasicSchedule> stationEventQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<List<ReducedNormalisedStationEventRecord>> stationOutputEventQueue = new ArrayBlockingQueue<>(1000);
@@ -74,7 +77,7 @@ public class ProducerConsumer implements Runnable {
         Runnable stringProducer = new StringProducer(INPUT_PATH, stringQueue);
 
         // Tranformers - consumes one queue and places objects on another queue
-        Runnable router = new BranchingRouterTransformer(stringQueue, headerQueue, locationQueue, scheduleQueue, stationEventQueue);
+        Runnable router = new FullImportRouter(stringQueue, headerQueue, locationQueue, scheduleQueue, stationEventQueue);
         Runnable stationEventTransformer = new ReducedNormalisedStationEventTransformer(stationEventQueue, stationOutputEventQueue);
 
         // Consumers - end up writing to disk
@@ -101,7 +104,7 @@ public class ProducerConsumer implements Runnable {
             stationEventThread.join();
             stationEventConsumerThread.join();
         } catch (InterruptedException ex) {
-            System.getLogger(ProducerConsumer.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            System.getLogger(UpdatingProducerConsumer.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
         }
         
         System.out.println("Producer Consumer finished!!");
