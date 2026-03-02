@@ -2,13 +2,13 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
-package diagrammer.tools.com.cifreader.consumer;
+package diagrammer.tools.com.cifreader.transformer;
 
 import diagrammer.tools.com.cifreader.router.FullImportRouter;
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
-import diagrammer.tools.com.cifreader.cifrecord.composites.CIFStationEventRecord;
+import diagrammer.tools.com.cifreader.cifrecord.composites.StationEventRecord;
+import diagrammer.tools.com.cifreader.serialisers.ReducedNormalisedStationRecordListSearliser;
 import diagrammer.tools.com.cifreader.serialisers.Serialiser;
-import diagrammer.tools.com.cifreader.serialisers.StationRecordListSearliser;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.BlockingQueue;
@@ -21,21 +21,21 @@ import java.util.concurrent.TimeUnit;
 public class StationEventTransformer implements Runnable {
 
     private final BlockingQueue<CIFBasicSchedule> scheduleQueue;
-    private final BlockingQueue<List<CIFStationEventRecord>> outputQueue;
-    private final Serialiser<List<CIFStationEventRecord>> serialiser;
+    private final BlockingQueue<List<StationEventRecord>> outputQueue;
+    private final Serialiser<List<StationEventRecord>> serialiser;
 
-    public final List<List<CIFStationEventRecord>> rejectedOfferings;
+    public final List<List<StationEventRecord>> rejectedOfferings;
 
-    public StationEventTransformer(BlockingQueue<CIFBasicSchedule> scheduleQueue, BlockingQueue<List<CIFStationEventRecord>> outputQueue) {
+    public StationEventTransformer(BlockingQueue<CIFBasicSchedule> scheduleQueue, BlockingQueue<List<StationEventRecord>> outputQueue) {
         this.scheduleQueue = scheduleQueue;
         this.outputQueue = outputQueue;
-        this.serialiser = new StationRecordListSearliser();
+        this.serialiser = new ReducedNormalisedStationRecordListSearliser();
         this.rejectedOfferings = new ArrayList<>();
     }
 
     @Override
     public void run() {
-        System.out.println(Thread.currentThread().getName() + " Now running");
+        System.getLogger(StationEventTransformer.class.getName()).log(System.Logger.Level.INFO, "{0} now running", Thread.currentThread().getName());
 
         // Start the loop!
         CIFBasicSchedule currentSchedule;
@@ -48,13 +48,15 @@ public class StationEventTransformer implements Runnable {
                 if (currentSchedule == null) {
                     // We got nothing - let's go around again!
                     inputAttempt++;
+                    System.getLogger(StationEventTransformer.class.getName()).log(System.Logger.Level.WARNING, "{0} fetched a null record. Trying again.", Thread.currentThread().getName());
                 } else {
                     if (!currentSchedule.scheduleHeader().STP_INDICATOR().equals("C")) {
-                        List<CIFStationEventRecord> events = serialiser.write(currentSchedule);
+                        List<StationEventRecord> events = serialiser.write(currentSchedule);
                         boolean offer = outputQueue.offer(events, 500, TimeUnit.MILLISECONDS);
 
                         if (!offer) {
                             rejectedOfferings.add(events);
+                            System.getLogger(StationEventTransformer.class.getName()).log(System.Logger.Level.WARNING, "{0} unablke to queue record. Added to rejected queue for later processing.", Thread.currentThread().getName());
                         }
                     } else {
                         // We got a cancellation! We don't care about those
@@ -62,9 +64,10 @@ public class StationEventTransformer implements Runnable {
                 }
             } catch (InterruptedException ex) {
                 System.getLogger(FullImportRouter.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+                Thread.currentThread().interrupt();
             }
         }
 
-        System.out.println(Thread.currentThread().getName() + " finished up");
+        System.getLogger(StationEventTransformer.class.getName()).log(System.Logger.Level.INFO, "{0} finished up", Thread.currentThread().getName());
     }
 }

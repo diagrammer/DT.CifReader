@@ -83,6 +83,8 @@ public class FullImportRouter implements Runnable {
         String currentRecordType;
 
         Integer attempts = 0;
+        
+        System.getLogger(FullImportRouter.class.getName()).log(System.Logger.Level.INFO, "{0} now running", Thread.currentThread().getName());
 
         while (attempts < 3) {
             try {
@@ -91,26 +93,27 @@ public class FullImportRouter implements Runnable {
                 if (currentLine == null) {
                     // Let's go around again!
                     attempts++;
-                    System.out.println(Thread.currentThread().getName() + ":: Failed to get a record, retrying");
+                    System.getLogger(FullImportRouter.class.getName()).log(System.Logger.Level.WARNING, "{0} Failed to get a record, retrying", Thread.currentThread().getName());
                 } else {
                     // Take the fist two characters of the line, which matches up to one of the parsers (e.g. LO, LI, BS etc)
                     attempts = 0;
                     currentRecordType = currentLine.substring(0, 2);
                     
-                    CIFBuilder bulider = parsers.get(currentRecordType);
+                    CIFBuilder builder = parsers.get(currentRecordType);
                     
-                    if(bulider == null) {
+                    if(builder == null) {
                         System.getLogger(FullImportRouter.class.getName()).log(System.Logger.Level.WARNING, "Unknown record type {0}", currentRecordType);
                         continue;
                     }
                     
-                    bulider.addLine(currentLine);
+                    builder.addLine(currentLine);
                 }
             } catch (InterruptedException ex) {
                 System.getLogger(FullImportRouter.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+                Thread.currentThread().interrupt();
             }
         }
         
-         System.out.println(Thread.currentThread().getName() +" hit retry attempts. Finishing up");
+         System.getLogger(FullImportRouter.class.getName()).log(System.Logger.Level.INFO, "{0} finishing up (hit retry count)", Thread.currentThread().getName());
     }
 }

@@ -30,7 +30,7 @@ public class StringProducer implements Runnable {
     
     @Override
     public void run() {
-        System.out.println(Thread.currentThread().getName() +" Now running");
+        System.getLogger(StringProducer.class.getName()).log(System.Logger.Level.INFO, "{0} now running", Thread.currentThread().getName());
         
         try (Stream<String> lines = Files.lines(Paths.get(path), Charset.forName("UTF-8"))) {
             lines.forEach((cifRecordLine) -> {
@@ -38,8 +38,7 @@ public class StringProducer implements Runnable {
                     boolean offerResult = stringQueue.offer(cifRecordLine, 500, TimeUnit.MILLISECONDS);
 
                     if (!offerResult) {
-                        System.err.println("Unable to offer string:");
-                        System.err.println(cifRecordLine);
+                        System.getLogger(StringProducer.class.getName()).log(System.Logger.Level.WARNING, "{0} unable to offer line \n{1}", new Object[]{Thread.currentThread().getName(), cifRecordLine});
                     }
                 } catch (InterruptedException ex) {
                     Logger.getLogger(StringProducer.class.getName()).log(Level.SEVERE, null, ex);
@@ -48,7 +47,5 @@ public class StringProducer implements Runnable {
         } catch (IOException ex) {
             Logger.getLogger(StringProducer.class.getName()).log(Level.SEVERE, null, ex);
         }
-        
-        System.out.println(Thread.currentThread().getName() +" finihsed up");
     }
 }

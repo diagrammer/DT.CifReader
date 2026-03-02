@@ -13,7 +13,7 @@ import diagrammer.tools.com.cifreader.cifrecord.location.LocationRecord;
 import diagrammer.tools.com.cifreader.router.FullImportRouter;
 import diagrammer.tools.com.cifreader.consumer.RecordConsumer;
 import diagrammer.tools.com.cifreader.consumer.RecordListConsumer;
-import diagrammer.tools.com.cifreader.transformer.NormalisedStationEventTransformer;
+import diagrammer.tools.com.cifreader.transformer.StationEventTransformer;
 import diagrammer.tools.com.cifreader.producer.StringProducer;
 import diagrammer.tools.com.cifreader.serialisers.CSVSerialiser;
 import diagrammer.tools.com.cifreader.serialisers.PostgreSQLScheduleCSVSerialiser;
@@ -75,7 +75,7 @@ public class FullImportProducerConsumer implements Runnable {
 
         // Tranformers - consumes one queue and places objects on another queue
         Runnable router = new FullImportRouter(stringQueue, headerQueue, locationQueue, scheduleQueue, stationEventQueue);
-        Runnable stationEventTransformer = new NormalisedStationEventTransformer(stationEventQueue, stationOutputEventQueue);
+        Runnable stationEventTransformer = new StationEventTransformer(stationEventQueue, stationOutputEventQueue);
 
         // Consumers - end up writing to disk
         Runnable headerConsumer = new RecordConsumer(new CSVSerialiser(), headerQueue, HEADER_PATH);

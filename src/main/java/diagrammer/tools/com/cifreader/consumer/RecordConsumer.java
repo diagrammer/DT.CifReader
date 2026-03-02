@@ -39,7 +39,7 @@ public class RecordConsumer<T extends Record> implements Runnable {
     
     @Override
     public void run() {
-        System.out.println(Thread.currentThread().getName() +" Now running");
+        System.getLogger(RecordConsumer.class.getName()).log(System.Logger.Level.INFO, "{0} now running", Thread.currentThread().getName());
         
         Integer numberRecords = 0;
         Integer numberAttempts = 0;
@@ -67,7 +67,7 @@ public class RecordConsumer<T extends Record> implements Runnable {
                     // Reset just in case there was some latency
                     numberAttempts = 0;
                 } else {
-                    System.out.println(Thread.currentThread().getName() + ":: Failed to get a record, retrying");
+                    System.getLogger(RecordConsumer.class.getName()).log(System.Logger.Level.WARNING, "{0} Failed to get a record, retrying", Thread.currentThread().getName());
                     numberAttempts++;
                 }
             }
@@ -81,6 +81,6 @@ public class RecordConsumer<T extends Record> implements Runnable {
             Thread.currentThread().interrupt();
         }
         
-        System.out.println(Thread.currentThread().getName() +" hit retry attempts. Finishing up");
+        System.getLogger(RecordConsumer.class.getName()).log(System.Logger.Level.WARNING, "{0} hit retry attempts. Finishing up.", Thread.currentThread().getName());
     }
 }
