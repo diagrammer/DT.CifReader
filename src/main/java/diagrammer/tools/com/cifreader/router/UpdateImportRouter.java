@@ -13,6 +13,7 @@ import diagrammer.tools.com.cifreader.cifbuilder.update.UpdateScheduleBuilder;
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
 import diagrammer.tools.com.cifreader.cifrecord.fileheader.FileHeaderRecord;
 import diagrammer.tools.com.cifreader.cifrecord.location.CIFLocationUpdate;
+import diagrammer.tools.com.cifreader.producer.CIFLine;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,7 +26,7 @@ import java.util.concurrent.TimeUnit;
  */
 public class UpdateImportRouter implements Runnable {
 
-    private final BlockingQueue<String> stringQueue;
+    private final BlockingQueue<CIFLine> stringQueue;
     private final BlockingQueue<FileHeaderRecord> headerQueue;
     private final BlockingQueue<CIFLocationUpdate> upsertLocationQueue;
     private final BlockingQueue<CIFBasicSchedule> upsertScheduleQueue;
@@ -34,7 +35,7 @@ public class UpdateImportRouter implements Runnable {
 
     private final Map<String, CIFBuilder> parsers;
 
-    public UpdateImportRouter(BlockingQueue<String> stringQueue, 
+    public UpdateImportRouter(BlockingQueue<CIFLine> stringQueue, 
             BlockingQueue<FileHeaderRecord> headerQueue, 
             BlockingQueue<CIFLocationUpdate> locationQueue,
             BlockingQueue<CIFBasicSchedule> scheduleQueue, 
@@ -84,7 +85,7 @@ public class UpdateImportRouter implements Runnable {
         System.getLogger(UpdateImportRouter.class.getName()).log(System.Logger.Level.INFO, "{0} now running", Thread.currentThread().getName());
         
         // Start the loop!
-        String currentLine;
+        CIFLine currentLine;
         String currentRecordType;
 
         Integer attempts = 0;
@@ -100,16 +101,16 @@ public class UpdateImportRouter implements Runnable {
                 } else {
                     // Take the fist two characters of the line, which matches up to one of the parsers (e.g. LO, LI, BS etc)
                     attempts = 0;
-                    currentRecordType = currentLine.substring(0, 2);
+                    currentRecordType = currentLine.line().substring(0, 2);
                     
                     CIFBuilder builder = parsers.get(currentRecordType);
                     
                     if(builder == null) {
-                        System.getLogger(FullImportRouter.class.getName()).log(System.Logger.Level.WARNING, "Unknown record type {0}", currentRecordType);
+                        System.getLogger(FullImportRouter.class.getName()).log(System.Logger.Level.WARNING, "Unknown record type {0} on line {1}", new Object[]{currentRecordType, currentLine.line()});
                         continue;
                     }
                     
-                    builder.addLine(currentLine);
+                    builder.addLine(currentLine.line());
                 }
             } catch (InterruptedException ex) {
                 System.getLogger(UpdateImportRouter.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);

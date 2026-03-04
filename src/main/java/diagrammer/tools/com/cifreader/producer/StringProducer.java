@@ -21,29 +21,36 @@ import java.util.stream.Stream;
 public class StringProducer implements Runnable {
 
     private final String path;
-    private final BlockingQueue<String> stringQueue;
+    private final BlockingQueue<CIFLine> stringQueue;
+    private int lineNo;
 
-    public StringProducer(String path, BlockingQueue stringQueue) {
+    public StringProducer(String path, BlockingQueue<CIFLine> stringQueue) {
         this.path = path;
         this.stringQueue = stringQueue;
+        this.lineNo = 0;
     }
-    
+
     @Override
     public void run() {
         System.getLogger(StringProducer.class.getName()).log(System.Logger.Level.INFO, "{0} now running", Thread.currentThread().getName());
-        
-        try (Stream<String> lines = Files.lines(Paths.get(path), Charset.forName("UTF-8"))) {
-            lines.forEach((cifRecordLine) -> {
-                try {                    
-                    boolean offerResult = stringQueue.offer(cifRecordLine, 500, TimeUnit.MILLISECONDS);
 
-                    if (!offerResult) {
-                        System.getLogger(StringProducer.class.getName()).log(System.Logger.Level.WARNING, "{0} unable to offer line \n{1}", new Object[]{Thread.currentThread().getName(), cifRecordLine});
-                    }
-                } catch (InterruptedException ex) {
-                    Logger.getLogger(StringProducer.class.getName()).log(Level.SEVERE, null, ex);
-                }
-            });
+        try (Stream<String> lines = Files.lines(Paths.get(path), Charset.forName("UTF-8"))) {
+            lines.
+                    map(
+                            (line) -> new CIFLine(lineNo, line)
+                    ).
+                    forEach((cifRecordLine) -> {
+                        try {
+                            boolean offerResult = stringQueue.offer(cifRecordLine, 500, TimeUnit.MILLISECONDS);
+                            lineNo++;
+
+                            if (!offerResult) {
+                                System.getLogger(StringProducer.class.getName()).log(System.Logger.Level.WARNING, "{0} unable to offer line \n{1}", new Object[]{Thread.currentThread().getName(), cifRecordLine});
+                            }
+                        } catch (InterruptedException ex) {
+                            Logger.getLogger(StringProducer.class.getName()).log(Level.SEVERE, null, ex);
+                        }
+                    });
         } catch (IOException ex) {
             Logger.getLogger(StringProducer.class.getName()).log(Level.SEVERE, null, ex);
         }

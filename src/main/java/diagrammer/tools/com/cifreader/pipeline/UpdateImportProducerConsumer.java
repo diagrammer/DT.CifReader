@@ -12,6 +12,7 @@ import diagrammer.tools.com.cifreader.cifrecord.fileheader.FileHeaderRecord;
 import diagrammer.tools.com.cifreader.cifrecord.location.CIFLocationUpdate;
 import diagrammer.tools.com.cifreader.consumer.RecordConsumer;
 import diagrammer.tools.com.cifreader.consumer.RecordListConsumer;
+import diagrammer.tools.com.cifreader.producer.CIFLine;
 import diagrammer.tools.com.cifreader.transformer.StationEventTransformer;
 import diagrammer.tools.com.cifreader.producer.StringProducer;
 import diagrammer.tools.com.cifreader.router.UpdateImportRouter;
@@ -39,6 +40,9 @@ public class UpdateImportProducerConsumer implements Runnable {
     private final String SCHEDULE_DELETE_PATH;
     private final String STATION_EVENT_PATH;
 
+    // Thread naming
+    private final String THREAD_SUFFIX;
+
     public UpdateImportProducerConsumer() {
         // Paths
         INPUT_PATH = CIFReaderConfig.get("input.file.path");
@@ -50,6 +54,7 @@ public class UpdateImportProducerConsumer implements Runnable {
         SCHEDULE_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.schedule.csv");
         SCHEDULE_DELETE_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.schedule.delete.csv");
         STATION_EVENT_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.events.csv");
+        THREAD_SUFFIX = "";
     }
 
     public UpdateImportProducerConsumer(ProducerConsumerConfig pcc) {
@@ -62,19 +67,21 @@ public class UpdateImportProducerConsumer implements Runnable {
         SCHEDULE_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.schedule.csv");
         SCHEDULE_DELETE_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.schedule.delete.csv");
         STATION_EVENT_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.events.csv");
+
+        THREAD_SUFFIX = pcc.threadSuffix();
     }
-    
+
     @Override
     public void run() {
         // Build queues
-        BlockingQueue<String> stringQueue = new ArrayBlockingQueue<>(1000);
+        BlockingQueue<CIFLine> stringQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<FileHeaderRecord> headerQueue = new ArrayBlockingQueue<>(1);
         BlockingQueue<CIFLocationUpdate> locationQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<CIFBasicSchedule> scheduleQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<CIFBasicSchedule> scheduleDeleteQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<CIFBasicSchedule> stationEventQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<List<StationEventRecord>> stationOutputEventQueue = new ArrayBlockingQueue<>(1000);
-        
+
         // Producer - reads in a full CIF file
         Runnable stringProducer = new StringProducer(INPUT_PATH, stringQueue);
 
@@ -88,20 +95,20 @@ public class UpdateImportProducerConsumer implements Runnable {
         Runnable scheduleConsumer = new RecordConsumer(new PostgreSQLScheduleCSVSerialiser(), scheduleQueue, SCHEDULE_PATH, 10000);
         Runnable scheduleDeletionConsumer = new RecordConsumer(new PostgreSQLDeleteScheduleSerialiser(), scheduleDeleteQueue, SCHEDULE_DELETE_PATH, 10000);
         Runnable stationEventConsumer = new RecordListConsumer(new CSVSerialiser(), stationOutputEventQueue, STATION_EVENT_PATH);
-        
+
         List<NamedTask> tasks = List.of(
-            new NamedTask("producer", stringProducer),
-            new NamedTask("router", router),
-            new NamedTask("headerConsumer", headerConsumer),
-            new NamedTask("locationConsumer", locationConsumer),
-            new NamedTask("scheduleConsumer", scheduleConsumer),
-            new NamedTask("scheduleDeleteConsumer", scheduleDeletionConsumer),
-            new NamedTask("stationEventTansformer", stationEventTransformer),
-            new NamedTask("stationEventConsumer", stationEventConsumer)
+                new NamedTask("producer_" + THREAD_SUFFIX, stringProducer),
+                new NamedTask("router_" + THREAD_SUFFIX, router),
+                new NamedTask("headerConsumer_" + THREAD_SUFFIX, headerConsumer),
+                new NamedTask("locationConsumer_" + THREAD_SUFFIX, locationConsumer),
+                new NamedTask("scheduleConsumer_" + THREAD_SUFFIX, scheduleConsumer),
+                new NamedTask("scheduleDeleteConsumer_" + THREAD_SUFFIX, scheduleDeletionConsumer),
+                new NamedTask("stationEventTansformer_" + THREAD_SUFFIX, stationEventTransformer),
+                new NamedTask("stationEventConsumer_" + THREAD_SUFFIX, stationEventConsumer)
         );
-        
+
         new CifPipelineRunner().runAll(tasks);
-        
+
         throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
     }
 }

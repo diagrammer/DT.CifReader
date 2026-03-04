@@ -2,9 +2,11 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
-package diagrammer.tools.com.cifreader;
+package diagrammer.tools.com.cifreader.pipeline;
 
-import diagrammer.tools.com.cifreader.pipeline.UpdateImportProducerConsumer;
+import diagrammer.tools.com.cifreader.CIFReaderConfig;
+import diagrammer.tools.com.cifreader.DTCifReaderMode;
+import diagrammer.tools.com.cifreader.ProducerConsumerConfig;
 import java.io.File;
 import java.util.List;
 import java.util.Set;
@@ -57,7 +59,7 @@ public class DirectoryScanner {
         List<UpdateImportProducerConsumer> pc = fileNames.
                 stream().
                 map(
-                        (fileName) -> new ProducerConsumerConfig(UPDATEFILE_PATH + fileName, UPDATEFILE_PATH + "" + fileName + ".update/", MODE)
+                        (fileName) -> new ProducerConsumerConfig(UPDATEFILE_PATH + fileName, UPDATEFILE_PATH + "" + fileName + ".update/", MODE, fileName)
                 ).
                 map(
                         (pathRecord) -> new UpdateImportProducerConsumer(pathRecord)

@@ -8,6 +8,6 @@ package diagrammer.tools.com.cifreader;
  *
  * @author supershaun
  */
-public record ProducerConsumerConfig(String inputPath, String outputPath, DTCifReaderMode mode) {
+public record ProducerConsumerConfig(String inputPath, String outputPath, DTCifReaderMode mode, String threadSuffix) {
     
 }

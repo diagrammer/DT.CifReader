@@ -13,6 +13,7 @@ import diagrammer.tools.com.cifreader.cifrecord.location.LocationRecord;
 import diagrammer.tools.com.cifreader.router.FullImportRouter;
 import diagrammer.tools.com.cifreader.consumer.RecordConsumer;
 import diagrammer.tools.com.cifreader.consumer.RecordListConsumer;
+import diagrammer.tools.com.cifreader.producer.CIFLine;
 import diagrammer.tools.com.cifreader.transformer.StationEventTransformer;
 import diagrammer.tools.com.cifreader.producer.StringProducer;
 import diagrammer.tools.com.cifreader.serialisers.CSVSerialiser;
@@ -37,6 +38,9 @@ public class FullImportProducerConsumer implements Runnable {
     private final String SCHEDULE_PATH;
     private final String STATION_EVENT_PATH;
 
+    // Naming of threads
+    private final String THREAD_SUFFIX;
+
     public FullImportProducerConsumer() {
         // Paths
         INPUT_PATH = CIFReaderConfig.get("input.file.path");
@@ -47,6 +51,8 @@ public class FullImportProducerConsumer implements Runnable {
         TIPLOCS_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.location.csv");
         SCHEDULE_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.schedule.csv");
         STATION_EVENT_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.events.csv");
+
+        THREAD_SUFFIX = "";
     }
 
     public FullImportProducerConsumer(ProducerConsumerConfig pcc) {
@@ -58,18 +64,19 @@ public class FullImportProducerConsumer implements Runnable {
         TIPLOCS_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.location.csv");
         SCHEDULE_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.schedule.csv");
         STATION_EVENT_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.events.csv");
+        THREAD_SUFFIX = pcc.threadSuffix();
     }
-    
+
     @Override
     public void run() {
         // Build queues
-        BlockingQueue<String> stringQueue = new ArrayBlockingQueue<>(1000);
+        BlockingQueue<CIFLine> stringQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<FileHeaderRecord> headerQueue = new ArrayBlockingQueue<>(1);
         BlockingQueue<LocationRecord> locationQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<CIFBasicSchedule> scheduleQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<CIFBasicSchedule> stationEventQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<List<StationEventRecord>> stationOutputEventQueue = new ArrayBlockingQueue<>(1000);
-        
+
         // Producer - reads in a full CIF file
         Runnable stringProducer = new StringProducer(INPUT_PATH, stringQueue);
 
@@ -82,29 +89,17 @@ public class FullImportProducerConsumer implements Runnable {
         Runnable locationConsumer = new RecordConsumer(new CSVSerialiser(), locationQueue, TIPLOCS_PATH);
         Runnable scheduleConsumer = new RecordConsumer(new PostgreSQLScheduleCSVSerialiser(), scheduleQueue, SCHEDULE_PATH, 10000);
         Runnable stationEventConsumer = new RecordListConsumer(new CSVSerialiser(), stationOutputEventQueue, STATION_EVENT_PATH);
-        
+
         List<NamedTask> tasks = List.of(
-            new NamedTask("producer", stringProducer),
-            new NamedTask("router", router),
-            new NamedTask("headerConsumer", headerConsumer),
-            new NamedTask("locationConsumer", locationConsumer),
-            new NamedTask("scheduleConsumer", scheduleConsumer),
-            new NamedTask("stationEventTansformer", stationEventTransformer),
-            new NamedTask("stationEventConsumer", stationEventConsumer)
+                new NamedTask("producer_" + THREAD_SUFFIX, stringProducer),
+                new NamedTask("router_" + THREAD_SUFFIX, router),
+                new NamedTask("headerConsumer_" + THREAD_SUFFIX, headerConsumer),
+                new NamedTask("locationConsumer_" + THREAD_SUFFIX, locationConsumer),
+                new NamedTask("scheduleConsumer_" + THREAD_SUFFIX, scheduleConsumer),
+                new NamedTask("stationEventTansformer_" + THREAD_SUFFIX, stationEventTransformer),
+                new NamedTask("stationEventConsumer_" + THREAD_SUFFIX, stationEventConsumer)
         );
-        
+
         new CifPipelineRunner().runAll(tasks);
-        
-        /*
-                    startingThread.join();
-            routingThread.join();
-            headerThread.join();
-            locationThread.join();
-            scheduleThread.join();
-            stationEventThread.join();
-            stationEventConsumerThread.join();
-        */
-        
-        throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
     }
 }

@@ -3,6 +3,7 @@
  */
 package diagrammer.tools.com.cifreader;
 
+import diagrammer.tools.com.cifreader.pipeline.DirectoryScanner;
 import diagrammer.tools.com.cifreader.pipeline.UpdateImportProducerConsumer;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -16,7 +17,7 @@ public class DTCifReader {
         
         List<UpdateImportProducerConsumer> jobs = ds.run();
         
-        ExecutorService es = Executors.newFixedThreadPool(2);
+        ExecutorService es = Executors.newFixedThreadPool(3);
         
         for(Runnable pc : jobs) {
             es.submit(pc);

@@ -13,6 +13,7 @@ import diagrammer.tools.com.cifreader.cifbuilder.ScheduleBuilder;
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
 import diagrammer.tools.com.cifreader.cifrecord.fileheader.FileHeaderRecord;
 import diagrammer.tools.com.cifreader.cifrecord.location.LocationRecord;
+import diagrammer.tools.com.cifreader.producer.CIFLine;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,7 +26,7 @@ import java.util.concurrent.TimeUnit;
  */
 public class FullImportRouter implements Runnable {
 
-    private final BlockingQueue<String> stringQueue;
+    private final BlockingQueue<CIFLine> stringQueue;
     private final BlockingQueue<FileHeaderRecord> headerQueue;
     private final BlockingQueue<LocationRecord> locationQueue;
     private final BlockingQueue<CIFBasicSchedule> scheduleQueue;
@@ -33,7 +34,7 @@ public class FullImportRouter implements Runnable {
 
     private final Map<String, CIFBuilder> parsers;
 
-    public FullImportRouter(BlockingQueue<String> stringQueue, 
+    public FullImportRouter(BlockingQueue<CIFLine> stringQueue, 
             BlockingQueue<FileHeaderRecord> headerQueue, 
             BlockingQueue<LocationRecord> locationQueue, 
             BlockingQueue<CIFBasicSchedule> scheduleQueue, 
@@ -79,7 +80,7 @@ public class FullImportRouter implements Runnable {
     @Override
     public void run() {
         // Start the loop!
-        String currentLine;
+        CIFLine currentLine;
         String currentRecordType;
 
         Integer attempts = 0;
@@ -97,16 +98,16 @@ public class FullImportRouter implements Runnable {
                 } else {
                     // Take the fist two characters of the line, which matches up to one of the parsers (e.g. LO, LI, BS etc)
                     attempts = 0;
-                    currentRecordType = currentLine.substring(0, 2);
+                    currentRecordType = currentLine.line().substring(0, 2);
                     
                     CIFBuilder builder = parsers.get(currentRecordType);
                     
                     if(builder == null) {
-                        System.getLogger(FullImportRouter.class.getName()).log(System.Logger.Level.WARNING, "Unknown record type {0}", currentRecordType);
+                        System.getLogger(FullImportRouter.class.getName()).log(System.Logger.Level.WARNING, "Unknown record type {0} on line {1}", new Object[]{currentRecordType, currentLine.line()});
                         continue;
                     }
                     
-                    builder.addLine(currentLine);
+                    builder.addLine(currentLine.line());
                 }
             } catch (InterruptedException ex) {
                 System.getLogger(FullImportRouter.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
