@@ -29,6 +29,6 @@ public class PostgreSQLDeleteScheduleSerialiser implements Serialiser {
             h.ACTION(),
             h.TRAIN_UID(),
             h.STP_INDICATOR(),
-            h.START_DATE(), "\r\n");
+            h.START_DATE()) + "\r\n";
     }
 }

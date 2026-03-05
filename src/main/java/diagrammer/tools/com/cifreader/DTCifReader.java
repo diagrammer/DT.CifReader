@@ -13,6 +13,13 @@ import java.util.concurrent.TimeUnit;
 public class DTCifReader {
 
     public static void main(String[] args) {        
+        // Full Import
+        //FullImportProducerConsumer fipc = new FullImportProducerConsumer();
+        
+        //fipc.run();
+
+        // Updates
+        
         DirectoryScanner ds = new DirectoryScanner();
         
         List<UpdateImportProducerConsumer> jobs = ds.run();
