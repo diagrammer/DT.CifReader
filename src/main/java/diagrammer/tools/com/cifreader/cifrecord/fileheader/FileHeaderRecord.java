@@ -21,5 +21,11 @@ public record FileHeaderRecord(
         String USER_EXTRACT_ENDDATE, 
         String SPARE
         ) {
+    
+    public final static FileHeaderRecord POISON_PILL = new FileHeaderRecord(null, null, null, null, null, null, null, null, null, null, null);
+    
+    public boolean isPoisonPill() {
+        return this == POISON_PILL;
+    }
 
 }

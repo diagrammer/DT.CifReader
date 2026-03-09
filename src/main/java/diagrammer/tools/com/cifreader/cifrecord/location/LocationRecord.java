@@ -21,4 +21,10 @@ public record LocationRecord(@CsvBindByPosition(position = 0) String recordActio
         @CsvBindByPosition(position = 8)String crs,
         @CsvBindByPosition(position = 9)String capriDesc,
         String spare) {
+    
+    public static LocationRecord POISON_PILL = new LocationRecord(null, null, null, null, null, null, null, null, null, null, null);
+    
+    public boolean isPoisonPill() {
+        return this == POISON_PILL;
+    }
 }

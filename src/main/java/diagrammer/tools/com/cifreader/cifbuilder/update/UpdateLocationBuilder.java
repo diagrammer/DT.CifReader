@@ -42,7 +42,7 @@ public class UpdateLocationBuilder implements CIFBuilder {
     @Override
     public boolean addLine(String line) {
         String nextState = line.substring(0, 2);
-        CIFLocationUpdate locRecord = null;
+        CIFLocationUpdate locRecord;
 
         switch (nextState) {
             case ("TI"), ("TA"), ("TD") -> {

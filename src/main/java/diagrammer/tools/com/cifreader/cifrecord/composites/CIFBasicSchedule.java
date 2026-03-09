@@ -23,6 +23,12 @@ public record CIFBasicSchedule(ScheduleHeaderRecord scheduleHeader,
         ScheduleLocationDestinationRecord scheduleDest,
         List<ChangeEnRouteRecord> cers) {
     
+    public static CIFBasicSchedule POISON_PILL = new CIFBasicSchedule(null, null, null, null, null, null);
+    
+    public boolean isPoisonPill() {
+        return this == POISON_PILL;
+    }
+    
     @Override
     public String toString() {
         StringBuilder sb = new StringBuilder();

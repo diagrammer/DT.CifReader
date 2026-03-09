@@ -90,12 +90,12 @@ public class UpdateImportRouter implements Runnable {
         System.getLogger(UpdateImportRouter.class.getName()).log(System.Logger.Level.INFO, "{0} now running", Thread.currentThread().getName());
         
         // Start the loop!
-        CIFLine currentLine;
+        CIFLine currentLine = new CIFLine(0, "");
         String currentRecordType;
 
         Integer attempts = 0;
 
-        while (attempts < 3) {
+        while (!currentLine.isPoisonPill() && attempts < 3) {
             try {
                 currentLine = stringQueue.poll(500, TimeUnit.MILLISECONDS);
 
