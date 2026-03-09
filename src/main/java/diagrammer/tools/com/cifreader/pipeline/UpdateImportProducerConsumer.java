@@ -7,7 +7,7 @@ package diagrammer.tools.com.cifreader.pipeline;
 import diagrammer.tools.com.cifreader.CIFReaderConfig;
 import diagrammer.tools.com.cifreader.ProducerConsumerConfig;
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
-import diagrammer.tools.com.cifreader.cifrecord.composites.StationEventRecord;
+import diagrammer.tools.com.cifreader.cifrecord.composites.ScheduleEventRecord;
 import diagrammer.tools.com.cifreader.cifrecord.fileheader.FileHeaderRecord;
 import diagrammer.tools.com.cifreader.cifrecord.location.CIFLocationUpdate;
 import diagrammer.tools.com.cifreader.consumer.LoggingRecordConsumer;
@@ -89,7 +89,7 @@ public class UpdateImportProducerConsumer implements Runnable {
         BlockingQueue<CIFBasicSchedule> scheduleQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<CIFBasicSchedule> scheduleDeleteQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<CIFBasicSchedule> stationEventQueue = new ArrayBlockingQueue<>(1000);
-        BlockingQueue<List<StationEventRecord>> stationOutputEventQueue = new ArrayBlockingQueue<>(1000);
+        BlockingQueue<List<ScheduleEventRecord>> stationOutputEventQueue = new ArrayBlockingQueue<>(1000);
 
         // Producer - reads in a full CIF file
         Runnable stringProducer = new StringProducer(INPUT_PATH, stringQueue);

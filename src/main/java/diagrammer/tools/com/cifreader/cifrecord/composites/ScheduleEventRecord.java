@@ -10,7 +10,7 @@ import com.opencsv.bean.CsvBindByPosition;
  * These can be created using the convertToEvent() methods on the ScheduleLocationOriginEvent, ScheduleLocationDestEvent and ScheduleIntermediateLocationEvent
  * @author supershaun
  */
-public record StationEventRecord(@CsvBindByPosition(position = 0) String uid,
+public record ScheduleEventRecord(@CsvBindByPosition(position = 0) String uid,
             @CsvBindByPosition(position = 1) String stpInd,
             @CsvBindByPosition(position = 2) String startDate,
             @CsvBindByPosition(position = 3) int legNo,

@@ -6,7 +6,7 @@ package diagrammer.tools.com.cifreader.transformer;
 
 import diagrammer.tools.com.cifreader.router.FullImportRouter;
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
-import diagrammer.tools.com.cifreader.cifrecord.composites.StationEventRecord;
+import diagrammer.tools.com.cifreader.cifrecord.composites.ScheduleEventRecord;
 import diagrammer.tools.com.cifreader.reports.ImportReportCollector;
 import diagrammer.tools.com.cifreader.serialisers.StationEventSerialiser;
 import diagrammer.tools.com.cifreader.serialisers.Serialiser;
@@ -22,13 +22,13 @@ import java.util.concurrent.TimeUnit;
 public class StationEventTransformer implements Runnable {
 
     private final BlockingQueue<CIFBasicSchedule> scheduleQueue;
-    private final BlockingQueue<List<StationEventRecord>> outputQueue;
-    private final Serialiser<List<StationEventRecord>> serialiser;
+    private final BlockingQueue<List<ScheduleEventRecord>> outputQueue;
+    private final Serialiser<List<ScheduleEventRecord>> serialiser;
     private final ImportReportCollector reportCollector;
 
-    public final List<List<StationEventRecord>> rejectedOfferings;
+    public final List<List<ScheduleEventRecord>> rejectedOfferings;
 
-    public StationEventTransformer(BlockingQueue<CIFBasicSchedule> scheduleQueue, BlockingQueue<List<StationEventRecord>> outputQueue, ImportReportCollector collector) {
+    public StationEventTransformer(BlockingQueue<CIFBasicSchedule> scheduleQueue, BlockingQueue<List<ScheduleEventRecord>> outputQueue, ImportReportCollector collector) {
         this.scheduleQueue = scheduleQueue;
         this.outputQueue = outputQueue;
         this.serialiser = new StationEventSerialiser();
@@ -36,7 +36,7 @@ public class StationEventTransformer implements Runnable {
         this.reportCollector = collector;
     }
     
-    public StationEventTransformer(BlockingQueue<CIFBasicSchedule> scheduleQueue, BlockingQueue<List<StationEventRecord>> outputQueue) {
+    public StationEventTransformer(BlockingQueue<CIFBasicSchedule> scheduleQueue, BlockingQueue<List<ScheduleEventRecord>> outputQueue) {
         this(scheduleQueue, outputQueue, new ImportReportCollector("", ""));
     }
 
@@ -58,7 +58,7 @@ public class StationEventTransformer implements Runnable {
                     System.getLogger(StationEventTransformer.class.getName()).log(System.Logger.Level.WARNING, "{0} fetched a null record. Trying again.", Thread.currentThread().getName());
                 } else {
                     if (!currentSchedule.scheduleHeader().STP_INDICATOR().equals("C")) {
-                        List<StationEventRecord> events = serialiser.write(currentSchedule);
+                        List<ScheduleEventRecord> events = serialiser.write(currentSchedule);
                         boolean offer = outputQueue.offer(events, 500, TimeUnit.MILLISECONDS);
 
                         if (!offer) {
