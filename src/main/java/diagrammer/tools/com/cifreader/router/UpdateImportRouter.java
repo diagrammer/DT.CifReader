@@ -14,6 +14,7 @@ import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
 import diagrammer.tools.com.cifreader.cifrecord.fileheader.FileHeaderRecord;
 import diagrammer.tools.com.cifreader.cifrecord.location.CIFLocationUpdate;
 import diagrammer.tools.com.cifreader.producer.CIFLine;
+import diagrammer.tools.com.cifreader.reports.ImportReportCollector;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,25 +35,29 @@ public class UpdateImportRouter implements Runnable {
     private final BlockingQueue<CIFBasicSchedule> stationEventQueue;
 
     private final Map<String, CIFBuilder> parsers;
+    
+    private final ImportReportCollector reportCollector;
 
     public UpdateImportRouter(BlockingQueue<CIFLine> stringQueue, 
             BlockingQueue<FileHeaderRecord> headerQueue, 
             BlockingQueue<CIFLocationUpdate> locationQueue,
             BlockingQueue<CIFBasicSchedule> scheduleQueue, 
             BlockingQueue<CIFBasicSchedule> deleteScheduleQueue, 
-            BlockingQueue<CIFBasicSchedule> stationEventQueue) {
+            BlockingQueue<CIFBasicSchedule> stationEventQueue,
+            ImportReportCollector reportCollector) {
         this.stringQueue = stringQueue;
         this.headerQueue = headerQueue;
         this.upsertLocationQueue = locationQueue;
         this.upsertScheduleQueue = scheduleQueue;
         this.deleteScheduleQueue = deleteScheduleQueue;
         this.stationEventQueue = stationEventQueue;
+        this.reportCollector = reportCollector;
 
         // Used for parsing the file. Each bulider places a completed object on the queue for processing by other consumers.
         CIFBuilder headerBuilder = new HeaderBuilder(this.headerQueue);
         CIFBuilder locationBuilder = new UpdateLocationBuilder(this.upsertLocationQueue);
         CIFBuilder assBuilder = new AssociationBuilder();
-        CIFBuilder scheduleBuilder = new UpdateScheduleBuilder(List.of(this.upsertScheduleQueue, this.stationEventQueue), this.deleteScheduleQueue);
+        CIFBuilder scheduleBuilder = new UpdateScheduleBuilder(List.of(this.upsertScheduleQueue, this.stationEventQueue), this.deleteScheduleQueue, this.reportCollector);
         CIFBuilder endOfFileBuilder = new EndOfFileBuilder();
 
         // Used for routing to the appropriate parsers

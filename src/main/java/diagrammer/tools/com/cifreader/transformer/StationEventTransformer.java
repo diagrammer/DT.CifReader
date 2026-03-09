@@ -7,7 +7,7 @@ package diagrammer.tools.com.cifreader.transformer;
 import diagrammer.tools.com.cifreader.router.FullImportRouter;
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
 import diagrammer.tools.com.cifreader.cifrecord.composites.StationEventRecord;
-import diagrammer.tools.com.cifreader.serialisers.ReducedNormalisedStationRecordListSearliser;
+import diagrammer.tools.com.cifreader.serialisers.StationEventSerialiser;
 import diagrammer.tools.com.cifreader.serialisers.Serialiser;
 import java.util.ArrayList;
 import java.util.List;
@@ -29,7 +29,7 @@ public class StationEventTransformer implements Runnable {
     public StationEventTransformer(BlockingQueue<CIFBasicSchedule> scheduleQueue, BlockingQueue<List<StationEventRecord>> outputQueue) {
         this.scheduleQueue = scheduleQueue;
         this.outputQueue = outputQueue;
-        this.serialiser = new ReducedNormalisedStationRecordListSearliser();
+        this.serialiser = new StationEventSerialiser();
         this.rejectedOfferings = new ArrayList<>();
     }
 

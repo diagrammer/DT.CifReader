@@ -20,6 +20,7 @@ import diagrammer.tools.com.cifreader.cifrecord.scheduleintermediate.ScheduleLoc
 import diagrammer.tools.com.cifreader.cifrecord.scheduleorigin.ScheduleLocationOriginParser;
 import diagrammer.tools.com.cifreader.cifrecord.scheduleorigin.ScheduleLocationOriginRecord;
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
+import diagrammer.tools.com.cifreader.reports.ImportReportCollector;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -55,6 +56,8 @@ public class UpdateScheduleBuilder implements CIFBuilder {
     private List<ChangeEnRouteRecord> cers;
     private ScheduleLocationDestinationRecord destLoc;
 
+    private final ImportReportCollector reportCollector;
+
     private final List<String> rejectedLines;
 
     private CIFBasicSchedule currentSchedule;
@@ -63,14 +66,15 @@ public class UpdateScheduleBuilder implements CIFBuilder {
     private int schedulesPublishedCount = 0;
     private int rejectedScheduleCount = 0;
 
-    public UpdateScheduleBuilder(List<BlockingQueue<CIFBasicSchedule>> scheduleQueues, BlockingQueue<CIFBasicSchedule> deletedSchedules) {
+    public UpdateScheduleBuilder(List<BlockingQueue<CIFBasicSchedule>> scheduleQueues, BlockingQueue<CIFBasicSchedule> deletedSchedules, ImportReportCollector reportCollector) {
         this.scheduleQueues = scheduleQueues;
         this.deletedSchedules = deletedSchedules;
         this.parsers = new HashMap<>();
         this.intermediateLocs = new ArrayList<>();
         this.rejectedSchedules = new HashMap<>();
         this.rejectedLines = new ArrayList<>();
-        this.cers = new ArrayList<>(); // Forgot to initialise this!!
+        this.cers = new ArrayList<>();
+        this.reportCollector = reportCollector;
         this.currentSchedule = null;
         this.skippingSchedule = false;
 
@@ -84,8 +88,12 @@ public class UpdateScheduleBuilder implements CIFBuilder {
         for (var queue : scheduleQueues) {
             rejectedSchedules.put(queue, new ArrayList<>());
         }
-        
+
         rejectedSchedules.put(this.deletedSchedules, new ArrayList<>());
+    }
+
+    public UpdateScheduleBuilder(List<BlockingQueue<CIFBasicSchedule>> scheduleQueues, BlockingQueue<CIFBasicSchedule> deletedSchedules) {
+        this(scheduleQueues, deletedSchedules, new ImportReportCollector("", ""));
     }
 
     @Override
@@ -93,11 +101,12 @@ public class UpdateScheduleBuilder implements CIFBuilder {
         String nextState = line.substring(0, 2);
 
         if (skippingSchedule && !"BS".equals(nextState)) {
+            // Just incase we happened across a dud line
             return true;
         }
 
         if ("BS".equals(nextState)) {
-            // Let's start again
+            // Let's start again collecting schedule lines again
             skippingSchedule = false;
         }
 
@@ -147,7 +156,7 @@ public class UpdateScheduleBuilder implements CIFBuilder {
             }
             case ("LO") -> {
                 originLoc = (ScheduleLocationOriginRecord) parsers.get("LO").parse(line);
-                
+
                 if (originLoc == null) {
                     rejectScheduleLine(nextState, line);
 
@@ -219,9 +228,11 @@ public class UpdateScheduleBuilder implements CIFBuilder {
 
                 if (!scheduleOffer) {
                     rejectedSchedules.get(scheduleQueue).add(currentSchedule);
+                    rejectedScheduleCount++;
                 } else {
                     // Schedule was published!
-                    rejectedScheduleCount++;
+                    schedulesPublishedCount++;
+                    reportCollector.recordScheduleSeen(currentSchedule);
                 }
             } catch (InterruptedException ex) {
                 Logger.getLogger(ScheduleBuilder.class.getName()).log(Level.SEVERE, null, ex);
@@ -239,6 +250,7 @@ public class UpdateScheduleBuilder implements CIFBuilder {
             } else {
                 // Schedule was published!
                 schedulesPublishedCount++;
+                reportCollector.recordScheduleSeen(currentSchedule);
             }
         } catch (InterruptedException ex) {
             Logger.getLogger(ScheduleBuilder.class.getName()).log(Level.SEVERE, null, ex);

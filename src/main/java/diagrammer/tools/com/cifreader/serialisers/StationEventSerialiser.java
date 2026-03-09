@@ -18,7 +18,7 @@ import java.util.List;
  *
  * @author supershaun
  */
-public class ReducedNormalisedStationRecordListSearliser implements Serialiser {
+public class StationEventSerialiser implements Serialiser {
 
     /**
      * Creates CSV records for PostgreSQL import.

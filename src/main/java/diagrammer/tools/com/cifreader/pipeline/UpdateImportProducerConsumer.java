@@ -10,11 +10,13 @@ import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
 import diagrammer.tools.com.cifreader.cifrecord.composites.StationEventRecord;
 import diagrammer.tools.com.cifreader.cifrecord.fileheader.FileHeaderRecord;
 import diagrammer.tools.com.cifreader.cifrecord.location.CIFLocationUpdate;
+import diagrammer.tools.com.cifreader.consumer.LoggingRecordConsumer;
 import diagrammer.tools.com.cifreader.consumer.RecordConsumer;
 import diagrammer.tools.com.cifreader.consumer.RecordListConsumer;
 import diagrammer.tools.com.cifreader.producer.CIFLine;
 import diagrammer.tools.com.cifreader.transformer.StationEventTransformer;
 import diagrammer.tools.com.cifreader.producer.StringProducer;
+import diagrammer.tools.com.cifreader.reports.ImportReportCollector;
 import diagrammer.tools.com.cifreader.router.UpdateImportRouter;
 import diagrammer.tools.com.cifreader.serialisers.CSVSerialiser;
 import diagrammer.tools.com.cifreader.serialisers.PostgreSQLDeleteScheduleSerialiser;
@@ -42,6 +44,9 @@ public class UpdateImportProducerConsumer implements Runnable {
 
     // Thread naming
     private final String THREAD_SUFFIX;
+    
+    // Reporting
+    private ImportReportCollector reportCollector;
 
     public UpdateImportProducerConsumer() {
         // Paths
@@ -55,6 +60,8 @@ public class UpdateImportProducerConsumer implements Runnable {
         SCHEDULE_DELETE_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.schedule.delete.csv");
         STATION_EVENT_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.events.csv");
         THREAD_SUFFIX = "";
+        
+        reportCollector = new ImportReportCollector(INPUT_PATH, INPUT_PATH);
     }
 
     public UpdateImportProducerConsumer(ProducerConsumerConfig pcc) {
@@ -69,6 +76,8 @@ public class UpdateImportProducerConsumer implements Runnable {
         STATION_EVENT_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.events.csv");
 
         THREAD_SUFFIX = pcc.threadSuffix();
+        
+        reportCollector = new ImportReportCollector(OUTPUT_PATH, INPUT_PATH);
     }
 
     @Override
@@ -86,7 +95,7 @@ public class UpdateImportProducerConsumer implements Runnable {
         Runnable stringProducer = new StringProducer(INPUT_PATH, stringQueue);
 
         // Tranformers - consumes one queue and places objects on another queue
-        Runnable router = new UpdateImportRouter(stringQueue, headerQueue, locationQueue, scheduleQueue, scheduleDeleteQueue, stationEventQueue);
+        Runnable router = new UpdateImportRouter(stringQueue, headerQueue, locationQueue, scheduleQueue, scheduleDeleteQueue, stationEventQueue, reportCollector);
         Runnable stationEventTransformer = new StationEventTransformer(stationEventQueue, stationOutputEventQueue);
 
         // Consumers - end up writing to disk
@@ -108,7 +117,7 @@ public class UpdateImportProducerConsumer implements Runnable {
         );
 
         new CifPipelineRunner().runAll(tasks);
-
-        throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
+        
+        new LoggingRecordConsumer(reportCollector.toReport()).run();
     }
 }
