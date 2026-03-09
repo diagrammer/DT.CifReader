@@ -54,11 +54,11 @@ public class StringProducer implements Runnable {
         } catch (IOException ex) {
             Logger.getLogger(StringProducer.class.getName()).log(Level.SEVERE, null, ex);
             Thread.currentThread().interrupt();
+        } finally {
+            // Signal the end of processing
+            stringQueue.offer(CIFLine.POISON_PILL);
         }
-        
-        // Signal the end of processing
-        stringQueue.offer(CIFLine.POISON_PILL);
-        
+
         System.getLogger(StringProducer.class.getName()).log(System.Logger.Level.INFO, "{0} finished. Poison pill queued", Thread.currentThread().getName());
     }
 }

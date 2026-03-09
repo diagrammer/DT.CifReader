@@ -22,4 +22,10 @@ public record CIFLocationUpdate(@CsvBindByPosition(position = 0) String recordAc
         @CsvBindByPosition(position = 9)String capriDesc,
         @CsvBindByPosition(position = 10)String newTiploc,
         String spare) {
+    
+    public static CIFLocationUpdate POISON_PILL = new CIFLocationUpdate(null, null, null, null, null, null, null, null, null, null, null, null);
+    
+    public boolean isPoisonPill() {
+        return this == POISON_PILL;
+    }
 }

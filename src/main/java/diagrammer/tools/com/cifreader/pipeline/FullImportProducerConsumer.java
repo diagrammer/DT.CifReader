@@ -85,10 +85,10 @@ public class FullImportProducerConsumer implements Runnable {
         Runnable stationEventTransformer = new StationEventTransformer(stationEventQueue, stationOutputEventQueue);
 
         // Consumers - end up writing to disk
-        Runnable headerConsumer = new RecordConsumer(new CSVSerialiser(), headerQueue, HEADER_PATH);
-        Runnable locationConsumer = new RecordConsumer(new CSVSerialiser(), locationQueue, TIPLOCS_PATH);
-        Runnable scheduleConsumer = new RecordConsumer(new PostgreSQLScheduleCSVSerialiser(), scheduleQueue, SCHEDULE_PATH, 10000);
-        Runnable stationEventConsumer = new RecordListConsumer(new CSVSerialiser(), stationOutputEventQueue, STATION_EVENT_PATH);
+        Runnable headerConsumer = new RecordConsumer(new CSVSerialiser(), headerQueue, HEADER_PATH, 1000, FileHeaderRecord.POISON_PILL);
+        Runnable locationConsumer = new RecordConsumer(new CSVSerialiser(), locationQueue, TIPLOCS_PATH, 1000, LocationRecord.POISON_PILL);
+        Runnable scheduleConsumer = new RecordConsumer(new PostgreSQLScheduleCSVSerialiser(), scheduleQueue, SCHEDULE_PATH, 10000, CIFBasicSchedule.POISON_PILL);
+        Runnable stationEventConsumer = new RecordListConsumer(new CSVSerialiser(), stationOutputEventQueue, STATION_EVENT_PATH, 10000, CIFBasicSchedule.POISON_PILL);
 
         List<NamedTask> tasks = List.of(
                 new NamedTask("producer_" + THREAD_SUFFIX, stringProducer),

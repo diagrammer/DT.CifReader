@@ -25,4 +25,10 @@ public record ScheduleEventRecord(@CsvBindByPosition(position = 0) String uid,
             @CsvBindByPosition(position = 12) int srtAdjustment,
             @CsvBindByPosition(position = 13) int performance
         ) {
+    
+    public static ScheduleEventRecord POISON_PILL = new ScheduleEventRecord(null, null, null, 0, 0, null, null, null, null, ' ', 0, 0, 0, 0);
+    
+    public boolean isPoisonPill() {
+        return this == POISON_PILL;
+    }
 }

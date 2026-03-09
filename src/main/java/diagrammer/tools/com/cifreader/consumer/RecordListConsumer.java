@@ -26,22 +26,24 @@ public class RecordListConsumer<T extends Record> implements Runnable {
     private final BlockingQueue<List<T>> recordQueue;
     private final String path;
     private final Integer flushRate;
+    private final T poisonPill;
 
-    public RecordListConsumer(Serialiser writer, BlockingQueue<List<T>> recordQueue, String path, Integer flushRate) {
+    public RecordListConsumer(Serialiser writer, BlockingQueue<List<T>> recordQueue, String path, Integer flushRate, T poisonPill) {
         this.writer = writer;
         this.recordQueue = recordQueue;
         this.path = path;
         this.flushRate = flushRate;
+        this.poisonPill = poisonPill;
     }
 
     public RecordListConsumer(Serialiser writer, BlockingQueue<List<T>> recordQueue, String path) {
-        this(writer, recordQueue, path, 1000);
+        this(writer, recordQueue, path, 1000, null);
     }
 
     @Override
     public void run() {
         System.getLogger(RecordListConsumer.class.getName()).log(System.Logger.Level.INFO, "{0} now running", Thread.currentThread().getName());
-        
+
         Integer numberRecords = 0;
         Integer numberAttempts = 0;
 
@@ -52,10 +54,17 @@ public class RecordListConsumer<T extends Record> implements Runnable {
                 StandardOpenOption.TRUNCATE_EXISTING),
                 1024 * 1024)) {
 
-            while (numberAttempts < 3) {
+            while (true) {
                 List<T> records = recordQueue.poll(500, TimeUnit.MILLISECONDS);
 
                 if (records != null) {
+                    if (records.getFirst() == poisonPill) {
+                        // Nothing more to do. Finish up and flush!
+                        System.getLogger(RecordListConsumer.class.getName()).log(System.Logger.Level.INFO, "{0} Poison Pill. Finshing up and flushing", Thread.currentThread().getName());
+                        bufferedWriter.flush();
+                        break;
+                    }
+                    
                     for (T record : records) {
                         String output = writer.write(record);
                         bufferedWriter.write(output);
@@ -69,13 +78,10 @@ public class RecordListConsumer<T extends Record> implements Runnable {
                     // Reset just in case there was some latency
                     numberAttempts = 0;
                 } else {
-                     System.getLogger(RecordListConsumer.class.getName()).log(System.Logger.Level.WARNING, "{0} Failed to get a record, retrying", Thread.currentThread().getName());
+                    System.getLogger(RecordListConsumer.class.getName()).log(System.Logger.Level.WARNING, "{0} Failed to get a record, retrying", Thread.currentThread().getName());
                     numberAttempts++;
                 }
             }
-
-            // Make sure we get the tale end
-            bufferedWriter.flush();
         } catch (IOException ex) {
             System.getLogger(RecordListConsumer.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
         } catch (InterruptedException ex) {
@@ -83,6 +89,6 @@ public class RecordListConsumer<T extends Record> implements Runnable {
             Thread.currentThread().interrupt();
         }
 
-        System.getLogger(RecordListConsumer.class.getName()).log(System.Logger.Level.WARNING, "{0} hit retry attempts. Finishing up.", Thread.currentThread().getName());
+        System.getLogger(RecordListConsumer.class.getName()).log(System.Logger.Level.INFO, "{0} finished.", Thread.currentThread().getName());
     }
 }

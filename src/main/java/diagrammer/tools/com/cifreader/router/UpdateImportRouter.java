@@ -35,14 +35,14 @@ public class UpdateImportRouter implements Runnable {
     private final BlockingQueue<CIFBasicSchedule> stationEventQueue;
 
     private final Map<String, CIFBuilder> parsers;
-    
+
     private final ImportReportCollector reportCollector;
 
-    public UpdateImportRouter(BlockingQueue<CIFLine> stringQueue, 
-            BlockingQueue<FileHeaderRecord> headerQueue, 
+    public UpdateImportRouter(BlockingQueue<CIFLine> stringQueue,
+            BlockingQueue<FileHeaderRecord> headerQueue,
             BlockingQueue<CIFLocationUpdate> locationQueue,
-            BlockingQueue<CIFBasicSchedule> scheduleQueue, 
-            BlockingQueue<CIFBasicSchedule> deleteScheduleQueue, 
+            BlockingQueue<CIFBasicSchedule> scheduleQueue,
+            BlockingQueue<CIFBasicSchedule> deleteScheduleQueue,
             BlockingQueue<CIFBasicSchedule> stationEventQueue,
             ImportReportCollector reportCollector) {
         this.stringQueue = stringQueue;
@@ -88,16 +88,31 @@ public class UpdateImportRouter implements Runnable {
     @Override
     public void run() {
         System.getLogger(UpdateImportRouter.class.getName()).log(System.Logger.Level.INFO, "{0} now running", Thread.currentThread().getName());
-        
+
         // Start the loop!
         CIFLine currentLine = new CIFLine(0, "");
         String currentRecordType;
 
         Integer attempts = 0;
 
-        while (!currentLine.isPoisonPill() && attempts < 3) {
+        while (true) {
             try {
                 currentLine = stringQueue.poll(500, TimeUnit.MILLISECONDS);
+
+                if (currentLine.isPoisonPill()) {
+                    // Stop the processing
+                    boolean headerPill = headerQueue.offer(FileHeaderRecord.POISON_PILL, 1, TimeUnit.SECONDS);
+                    boolean locationPill = upsertLocationQueue.offer(CIFLocationUpdate.POISON_PILL, 1, TimeUnit.SECONDS);
+                    boolean schedulePill = upsertScheduleQueue.offer(CIFBasicSchedule.POISON_PILL, 1, TimeUnit.SECONDS);
+                    boolean deleteSchedulePill = deleteScheduleQueue.offer(CIFBasicSchedule.POISON_PILL, 1, TimeUnit.SECONDS);
+                    boolean stationEventPill = stationEventQueue.offer(CIFBasicSchedule.POISON_PILL, 1, TimeUnit.SECONDS);
+                    
+                    System.getLogger(UpdateImportRouter.class.getName()).log(System.Logger.Level.WARNING, 
+                            "{0} Poison pill results: \nheaderPill {1} \nlocationPill {2} \nschedulePill {3} \ndeletSchedulePill {4} \nstationEventPill {5} ", 
+                            new Object[]{Thread.currentThread().getName(), headerPill, locationPill, schedulePill, deleteSchedulePill, stationEventPill});
+                    
+                    break;
+                }
 
                 if (currentLine == null) {
                     // Let's go around again!
@@ -107,14 +122,14 @@ public class UpdateImportRouter implements Runnable {
                     // Take the fist two characters of the line, which matches up to one of the parsers (e.g. LO, LI, BS etc)
                     attempts = 0;
                     currentRecordType = currentLine.line().substring(0, 2);
-                    
+
                     CIFBuilder builder = parsers.get(currentRecordType);
-                    
-                    if(builder == null) {
+
+                    if (builder == null) {
                         System.getLogger(FullImportRouter.class.getName()).log(System.Logger.Level.WARNING, "Unknown record type {0} on line {1}", new Object[]{currentRecordType, currentLine.line()});
                         continue;
                     }
-                    
+
                     builder.addLine(currentLine.line());
                 }
             } catch (InterruptedException ex) {
@@ -122,7 +137,7 @@ public class UpdateImportRouter implements Runnable {
                 Thread.currentThread().interrupt();
             }
         }
-        
-         System.getLogger(UpdateImportRouter.class.getName()).log(System.Logger.Level.INFO, "{0} finishing up (hit retry count)", Thread.currentThread().getName());
+
+        System.getLogger(UpdateImportRouter.class.getName()).log(System.Logger.Level.INFO, "{0} finishing up (hit retry count)", Thread.currentThread().getName());
     }
 }

@@ -35,7 +35,7 @@ public class StationEventTransformer implements Runnable {
         this.rejectedOfferings = new ArrayList<>();
         this.reportCollector = collector;
     }
-    
+
     public StationEventTransformer(BlockingQueue<CIFBasicSchedule> scheduleQueue, BlockingQueue<List<ScheduleEventRecord>> outputQueue) {
         this(scheduleQueue, outputQueue, new ImportReportCollector("", ""));
     }
@@ -48,7 +48,7 @@ public class StationEventTransformer implements Runnable {
         CIFBasicSchedule currentSchedule;
         Integer inputAttempt = 0;
 
-        while (inputAttempt < 3) {
+        while (true) {
             try {
                 currentSchedule = scheduleQueue.poll(500, TimeUnit.MILLISECONDS);
 
@@ -57,13 +57,20 @@ public class StationEventTransformer implements Runnable {
                     inputAttempt++;
                     System.getLogger(StationEventTransformer.class.getName()).log(System.Logger.Level.WARNING, "{0} fetched a null record. Trying again.", Thread.currentThread().getName());
                 } else {
+                    if (currentSchedule.isPoisonPill()) {
+                        // Stop everything!
+                        System.getLogger(StationEventTransformer.class.getName()).log(System.Logger.Level.INFO, "{0} poison pill received. Stopped", Thread.currentThread().getName());
+                        outputQueue.offer(List.of(ScheduleEventRecord.POISON_PILL));
+                        break;
+                    }
+
                     if (!currentSchedule.scheduleHeader().STP_INDICATOR().equals("C")) {
                         List<ScheduleEventRecord> events = serialiser.write(currentSchedule);
                         boolean offer = outputQueue.offer(events, 500, TimeUnit.MILLISECONDS);
 
                         if (!offer) {
                             rejectedOfferings.add(events);
-                            System.getLogger(StationEventTransformer.class.getName()).log(System.Logger.Level.WARNING, "{0} unablke to queue record. Added to rejected queue for later processing.", Thread.currentThread().getName());
+                            System.getLogger(StationEventTransformer.class.getName()).log(System.Logger.Level.WARNING, "{0} unable to queue record. Added to rejected queue for later processing.", Thread.currentThread().getName());
                         } else {
                             reportCollector.recordStationEventRowsEmitted(events);
                         }
