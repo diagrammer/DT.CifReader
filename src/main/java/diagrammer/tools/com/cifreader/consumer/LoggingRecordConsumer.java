@@ -32,10 +32,11 @@ public class LoggingRecordConsumer implements Runnable {
                 StandardOpenOption.CREATE,
                 StandardOpenOption.TRUNCATE_EXISTING),
                 1024 * 1024)) {
-
+            
             bufferedWriter.append(reportToWrite.getScheduleCounts());
-            bufferedWriter.append(reportToWrite.getActionCounts());
+            bufferedWriter.append(reportToWrite.getStationEvents());
             bufferedWriter.append(reportToWrite.getScheduleActionCounts());
+            bufferedWriter.append(reportToWrite.getActionCounts());
             bufferedWriter.flush();
 
         } catch (IOException ex) {

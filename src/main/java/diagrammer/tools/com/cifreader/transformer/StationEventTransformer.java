@@ -7,6 +7,7 @@ package diagrammer.tools.com.cifreader.transformer;
 import diagrammer.tools.com.cifreader.router.FullImportRouter;
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
 import diagrammer.tools.com.cifreader.cifrecord.composites.StationEventRecord;
+import diagrammer.tools.com.cifreader.reports.ImportReportCollector;
 import diagrammer.tools.com.cifreader.serialisers.StationEventSerialiser;
 import diagrammer.tools.com.cifreader.serialisers.Serialiser;
 import java.util.ArrayList;
@@ -23,14 +24,20 @@ public class StationEventTransformer implements Runnable {
     private final BlockingQueue<CIFBasicSchedule> scheduleQueue;
     private final BlockingQueue<List<StationEventRecord>> outputQueue;
     private final Serialiser<List<StationEventRecord>> serialiser;
+    private final ImportReportCollector reportCollector;
 
     public final List<List<StationEventRecord>> rejectedOfferings;
 
-    public StationEventTransformer(BlockingQueue<CIFBasicSchedule> scheduleQueue, BlockingQueue<List<StationEventRecord>> outputQueue) {
+    public StationEventTransformer(BlockingQueue<CIFBasicSchedule> scheduleQueue, BlockingQueue<List<StationEventRecord>> outputQueue, ImportReportCollector collector) {
         this.scheduleQueue = scheduleQueue;
         this.outputQueue = outputQueue;
         this.serialiser = new StationEventSerialiser();
         this.rejectedOfferings = new ArrayList<>();
+        this.reportCollector = collector;
+    }
+    
+    public StationEventTransformer(BlockingQueue<CIFBasicSchedule> scheduleQueue, BlockingQueue<List<StationEventRecord>> outputQueue) {
+        this(scheduleQueue, outputQueue, new ImportReportCollector("", ""));
     }
 
     @Override
@@ -57,6 +64,8 @@ public class StationEventTransformer implements Runnable {
                         if (!offer) {
                             rejectedOfferings.add(events);
                             System.getLogger(StationEventTransformer.class.getName()).log(System.Logger.Level.WARNING, "{0} unablke to queue record. Added to rejected queue for later processing.", Thread.currentThread().getName());
+                        } else {
+                            reportCollector.recordStationEventRowsEmitted(events);
                         }
                     } else {
                         // We got a cancellation! We don't care about those

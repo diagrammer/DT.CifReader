@@ -5,7 +5,7 @@
 package diagrammer.tools.com.cifreader.reports;
 
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
-import diagrammer.tools.com.cifreader.cifrecord.scheduleevent.ScheduleLocationEventRecord;
+import diagrammer.tools.com.cifreader.cifrecord.composites.StationEventRecord;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -43,7 +43,7 @@ public class ImportReportCollector {
         actionAndStpCounts.merge(new ActionSTPKey(schedule.scheduleHeader().ACTION(), schedule.scheduleHeader().STP_INDICATOR()), 1, Integer::sum);
     }
     
-    public void recordStationEventRowsEmitted(List<ScheduleLocationEventRecord> scheduleEvents) {
+    public void recordStationEventRowsEmitted(List<StationEventRecord> scheduleEvents) {
         stationEventRowsEmitted += scheduleEvents.size();
     }
 
@@ -54,7 +54,8 @@ public class ImportReportCollector {
                 scheduleCounts,
                 stpCounts,
                 actionCounts,
-                actionAndStpCounts
+                actionAndStpCounts,
+                stationEventRowsEmitted
         );
     }
 }

@@ -18,7 +18,8 @@ public record ImportReport(String inputPath,
         Map<TOCStpKey, Integer> scheduleCounts,
         Map<String, Integer> stpCounts,
         Map<TOCActionKey, Integer> actionCounts,
-        Map<ActionSTPKey, Integer> actionAndStpCounts) {
+        Map<ActionSTPKey, Integer> actionAndStpCounts,
+        int numberStationEvents) {
 
     public String getScheduleCounts() {
         StringBuilder sb = new StringBuilder();
@@ -68,7 +69,7 @@ public record ImportReport(String inputPath,
     public String getScheduleActionCounts() {
         StringBuilder sb = new StringBuilder();
 
-        sb.append("\nSchedules by operator (LTP, Overlay, New or Cancellation)\n");
+        sb.append("\nSchedules type (Permenant, New, Overlay or Cancellation) by action (New, Revise, Delete)\n");
 
         sb.append(String.format("%-5s %-7s %-7s %-7s %-7s%n",
                 "Action", "P", "O", "N", "C"));
@@ -149,6 +150,16 @@ public record ImportReport(String inputPath,
         sb.append(String.format("%-5s %-7d %-7d %-7d%n",
                 "TOTAL", totalN, totalR, totalD));
 
+        return sb.toString();
+    }
+    
+    public String getStationEvents() {
+        StringBuilder sb = new StringBuilder();
+        
+        sb.append("--------------------------------\n");
+        sb.append(String.format("\n%-20s : %-10d\n", "Number of station events", numberStationEvents()));
+        sb.append("--------------------------------\n");
+        
         return sb.toString();
     }
 

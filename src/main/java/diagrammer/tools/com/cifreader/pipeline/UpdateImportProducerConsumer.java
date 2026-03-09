@@ -96,7 +96,7 @@ public class UpdateImportProducerConsumer implements Runnable {
 
         // Tranformers - consumes one queue and places objects on another queue
         Runnable router = new UpdateImportRouter(stringQueue, headerQueue, locationQueue, scheduleQueue, scheduleDeleteQueue, stationEventQueue, reportCollector);
-        Runnable stationEventTransformer = new StationEventTransformer(stationEventQueue, stationOutputEventQueue);
+        Runnable stationEventTransformer = new StationEventTransformer(stationEventQueue, stationOutputEventQueue, reportCollector);
 
         // Consumers - end up writing to disk
         Runnable headerConsumer = new RecordConsumer(new CSVSerialiser(), headerQueue, HEADER_PATH);
