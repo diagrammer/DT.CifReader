@@ -24,22 +24,26 @@ public record ImportReport(String inputPath,
         int amendedLocations,
         int deletedLocations) {
     
-    public String getLocationCounts() {
+    public String getFriendlyLocationCounts() {
         StringBuilder sb = new StringBuilder();
         
         sb.append("Locations imported:\n");
         sb.append("-------------------\n");
         
-        sb.append(String.format("%-5s %-7d \n%-5s %-7d \n%-5s %-7d \n", "New", newLocations, "Amended", amendedLocations, "Deleted", deletedLocations));
+        sb.append(String.format("%-10s %-7d \n%-10s %-7d \n%-10s %-7d\n", "New", newLocations, "Amended", amendedLocations, "Deleted", deletedLocations));
         
         return sb.toString();
     }
 
-    public String getScheduleCounts() {
+    public String getFriendlyScheduleCounts() {
         StringBuilder sb = new StringBuilder();
 
-        sb.append("Schedules by operator (LTP, Overlay, New or Cancellation)\n");
+        sb.append("\nSchedules by operator (LTP, Overlay, New or Cancellation)\n");
 
+        sb.append("\nP, O and N schedules without an operator will be deletions\n");
+        sb.append("C schedules without an operator could be a cancellation or a deletion of a cancellation\n");
+        sb.append("This is summarised in the schedule type by action table\n");
+        
         sb.append(String.format("%-5s %-7s %-7s %-7s %-7s%n",
                 "TOC", "P", "O", "N", "C"));
 
@@ -80,10 +84,12 @@ public record ImportReport(String inputPath,
         return sb.toString();
     }
     
-    public String getScheduleActionCounts() {
+    public String getFriendlyScheduleActionCounts() {
         StringBuilder sb = new StringBuilder();
 
-        sb.append("\nSchedules type (Permenant, New, Overlay or Cancellation) by action (New, Revise, Delete)\n");
+        sb.append("\nSchedules type (Permenant, New, Overlay or Cancellation) gruoped by action (New, Revise, Delete)\n");
+        
+        sb.append("\nThis will clarify how schedules are new cancellation, and how many cancellations are to be deleted (reinstatment of a P shcedule)\n\n");
 
         sb.append(String.format("%-5s %-7s %-7s %-7s %-7s%n",
                 "Action", "P", "O", "N", "C"));
@@ -125,10 +131,10 @@ public record ImportReport(String inputPath,
         return sb.toString();
     }
     
-    public String getActionCounts() {
+    public String getFriendlyActionCounts() {
         StringBuilder sb = new StringBuilder();
 
-        sb.append("Schedule action by operator\n");
+        sb.append("\nSchedule action by operator\n");
 
         sb.append(String.format("%-5s %-7s %-7s %-7s%n",
                 "TOC", "New", "Revise", "Delete"));

@@ -9,5 +9,9 @@ package diagrammer.tools.com.cifreader.reports;
  * @author supershaun
  */
 public record TOCActionKey(String toc, String actionKey) {
-    
+
+    @Override
+    public String toString() {
+        return toc + ":" + actionKey;
+    }
 }

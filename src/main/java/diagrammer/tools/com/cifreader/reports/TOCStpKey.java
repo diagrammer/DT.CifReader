@@ -9,5 +9,9 @@ package diagrammer.tools.com.cifreader.reports;
  * @author supershaun
  */
 public record TOCStpKey(String toc, String stpInd) {
-    
+
+    @Override
+    public String toString() {
+        return toc + ":" + stpInd;
+    }
 }
