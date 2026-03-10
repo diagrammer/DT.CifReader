@@ -54,7 +54,7 @@ public class HeaderBuilder implements CIFBuilder {
                     }
                     
                 } catch (InterruptedException ex) {
-                    Logger.getLogger(LocationBuilder.class.getName()).log(Level.SEVERE, null, ex);
+                    Logger.getLogger(HeaderBuilder.class.getName()).log(Level.SEVERE, null, ex);
                 }
             }
             default -> {

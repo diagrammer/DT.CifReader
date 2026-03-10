@@ -9,7 +9,7 @@ import diagrammer.tools.com.cifreader.ProducerConsumerConfig;
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
 import diagrammer.tools.com.cifreader.cifrecord.composites.ScheduleEventRecord;
 import diagrammer.tools.com.cifreader.cifrecord.fileheader.FileHeaderRecord;
-import diagrammer.tools.com.cifreader.cifrecord.location.CIFLocationUpdate;
+import diagrammer.tools.com.cifreader.cifrecord.location.CIFLocationRecord;
 import diagrammer.tools.com.cifreader.consumer.LoggingRecordConsumer;
 import diagrammer.tools.com.cifreader.consumer.RecordConsumer;
 import diagrammer.tools.com.cifreader.consumer.RecordListConsumer;
@@ -46,7 +46,7 @@ public class UpdateImportProducerConsumer implements Runnable {
     private final String THREAD_SUFFIX;
     
     // Reporting
-    private ImportReportCollector reportCollector;
+    private final ImportReportCollector reportCollector;
 
     public UpdateImportProducerConsumer() {
         // Paths
@@ -61,7 +61,7 @@ public class UpdateImportProducerConsumer implements Runnable {
         STATION_EVENT_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.events.csv");
         THREAD_SUFFIX = "";
         
-        reportCollector = new ImportReportCollector(INPUT_PATH, INPUT_PATH);
+        reportCollector = new ImportReportCollector(OUTPUT_PATH, INPUT_PATH);
     }
 
     public UpdateImportProducerConsumer(ProducerConsumerConfig pcc) {
@@ -85,7 +85,7 @@ public class UpdateImportProducerConsumer implements Runnable {
         // Build queues
         BlockingQueue<CIFLine> stringQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<FileHeaderRecord> headerQueue = new ArrayBlockingQueue<>(1);
-        BlockingQueue<CIFLocationUpdate> locationQueue = new ArrayBlockingQueue<>(1000);
+        BlockingQueue<CIFLocationRecord> locationQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<CIFBasicSchedule> scheduleQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<CIFBasicSchedule> scheduleDeleteQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<CIFBasicSchedule> stationEventQueue = new ArrayBlockingQueue<>(1000);
@@ -100,7 +100,7 @@ public class UpdateImportProducerConsumer implements Runnable {
 
         // Consumers - end up writing to disk
         Runnable headerConsumer = new RecordConsumer(new CSVSerialiser(), headerQueue, HEADER_PATH, 1024, FileHeaderRecord.POISON_PILL);
-        Runnable locationConsumer = new RecordConsumer(new CSVSerialiser(), locationQueue, TIPLOCS_PATH, 100000, CIFLocationUpdate.POISON_PILL);
+        Runnable locationConsumer = new RecordConsumer(new CSVSerialiser(), locationQueue, TIPLOCS_PATH, 100000, CIFLocationRecord.POISON_PILL);
         Runnable scheduleConsumer = new RecordConsumer(new PostgreSQLScheduleCSVSerialiser(), scheduleQueue, SCHEDULE_PATH, 10000, CIFBasicSchedule.POISON_PILL);
         Runnable scheduleDeletionConsumer = new RecordConsumer(new PostgreSQLDeleteScheduleSerialiser(), scheduleDeleteQueue, SCHEDULE_DELETE_PATH, 10000, CIFBasicSchedule.POISON_PILL);
         Runnable stationEventConsumer = new RecordListConsumer(new CSVSerialiser(), stationOutputEventQueue, STATION_EVENT_PATH, 10000, ScheduleEventRecord.POISON_PILL);

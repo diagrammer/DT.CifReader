@@ -4,7 +4,7 @@
  */
 package diagrammer.tools.com.cifreader.cifrecord.location;
 
-import diagrammer.tools.com.cifreader.cifbuilder.update.UpdateLocationBuilder;
+import diagrammer.tools.com.cifreader.cifbuilder.LocationBuilder;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -27,7 +27,7 @@ import java.util.logging.Logger;
  *
  * @author supershaun
  */
-public class FullLocationParser implements CIFParser<CIFLocationUpdate> {
+public class FullLocationParser implements CIFParser<CIFLocationRecord> {
 
     private final Map<LocationFieldEnum, Integer> fieldLengths;
     private final Map<LocationFieldEnum, String> fieldValues;
@@ -68,10 +68,10 @@ public class FullLocationParser implements CIFParser<CIFLocationUpdate> {
     }
 
     @Override
-    public CIFLocationUpdate parse(String line) {
+    public CIFLocationRecord parse(String line) {
         // Line is not expected length! Could cause use some issues!
         if (line.length() != expectedLineLength) {
-            Logger.getLogger(UpdateLocationBuilder.class.getName())
+            Logger.getLogger(LocationBuilder.class.getName())
                     .log(Level.WARNING,
                             "Line length mismatch (expected {0}, actual {1}) for record {2}\n{3}",
                             new Object[]{expectedLineLength, line.length(), line.substring(0, 2), line});
@@ -90,7 +90,7 @@ public class FullLocationParser implements CIFParser<CIFLocationUpdate> {
             fieldValues.put(field, value);
         }
 
-        return new CIFLocationUpdate(
+        return new CIFLocationRecord(
                 fieldValues.get(LocationFieldEnum.ACTION),
                 fieldValues.get(LocationFieldEnum.TIPLOC),
                 fieldValues.get(LocationFieldEnum.CAPS),

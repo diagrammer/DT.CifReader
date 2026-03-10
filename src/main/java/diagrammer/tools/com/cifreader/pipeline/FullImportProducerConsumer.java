@@ -9,6 +9,7 @@ import diagrammer.tools.com.cifreader.ProducerConsumerConfig;
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
 import diagrammer.tools.com.cifreader.cifrecord.composites.ScheduleEventRecord;
 import diagrammer.tools.com.cifreader.cifrecord.fileheader.FileHeaderRecord;
+import diagrammer.tools.com.cifreader.cifrecord.location.CIFLocationRecord;
 import diagrammer.tools.com.cifreader.cifrecord.location.LocationRecord;
 import diagrammer.tools.com.cifreader.router.FullImportRouter;
 import diagrammer.tools.com.cifreader.consumer.RecordConsumer;
@@ -16,6 +17,7 @@ import diagrammer.tools.com.cifreader.consumer.RecordListConsumer;
 import diagrammer.tools.com.cifreader.producer.CIFLine;
 import diagrammer.tools.com.cifreader.transformer.StationEventTransformer;
 import diagrammer.tools.com.cifreader.producer.StringProducer;
+import diagrammer.tools.com.cifreader.reports.ImportReportCollector;
 import diagrammer.tools.com.cifreader.serialisers.CSVSerialiser;
 import diagrammer.tools.com.cifreader.serialisers.PostgreSQLScheduleCSVSerialiser;
 import java.util.List;
@@ -40,6 +42,8 @@ public class FullImportProducerConsumer implements Runnable {
 
     // Naming of threads
     private final String THREAD_SUFFIX;
+    
+    private final ImportReportCollector reportCollector;
 
     public FullImportProducerConsumer() {
         // Paths
@@ -53,6 +57,8 @@ public class FullImportProducerConsumer implements Runnable {
         STATION_EVENT_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.events.csv");
 
         THREAD_SUFFIX = "";
+        
+        this.reportCollector = new ImportReportCollector(INPUT_PATH, INPUT_PATH);
     }
 
     public FullImportProducerConsumer(ProducerConsumerConfig pcc) {
@@ -65,6 +71,8 @@ public class FullImportProducerConsumer implements Runnable {
         SCHEDULE_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.schedule.csv");
         STATION_EVENT_PATH = OUTPUT_PATH + CIFReaderConfig.get("output.events.csv");
         THREAD_SUFFIX = pcc.threadSuffix();
+        
+        this.reportCollector = new ImportReportCollector(OUTPUT_PATH, INPUT_PATH);
     }
 
     @Override
@@ -72,7 +80,7 @@ public class FullImportProducerConsumer implements Runnable {
         // Build queues
         BlockingQueue<CIFLine> stringQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<FileHeaderRecord> headerQueue = new ArrayBlockingQueue<>(1);
-        BlockingQueue<LocationRecord> locationQueue = new ArrayBlockingQueue<>(1000);
+        BlockingQueue<CIFLocationRecord> locationQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<CIFBasicSchedule> scheduleQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<CIFBasicSchedule> stationEventQueue = new ArrayBlockingQueue<>(1000);
         BlockingQueue<List<ScheduleEventRecord>> stationOutputEventQueue = new ArrayBlockingQueue<>(1000);
@@ -81,7 +89,7 @@ public class FullImportProducerConsumer implements Runnable {
         Runnable stringProducer = new StringProducer(INPUT_PATH, stringQueue);
 
         // Tranformers - consumes one queue and places objects on another queue
-        Runnable router = new FullImportRouter(stringQueue, headerQueue, locationQueue, scheduleQueue, stationEventQueue);
+        Runnable router = new FullImportRouter(stringQueue, headerQueue, locationQueue, scheduleQueue, stationEventQueue, reportCollector);
         Runnable stationEventTransformer = new StationEventTransformer(stationEventQueue, stationOutputEventQueue);
 
         // Consumers - end up writing to disk

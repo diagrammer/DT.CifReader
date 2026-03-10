@@ -19,7 +19,21 @@ public record ImportReport(String inputPath,
         Map<String, Integer> stpCounts,
         Map<TOCActionKey, Integer> actionCounts,
         Map<ActionSTPKey, Integer> actionAndStpCounts,
-        int numberStationEvents) {
+        int numberStationEvents,
+        int newLocations,
+        int amendedLocations,
+        int deletedLocations) {
+    
+    public String getLocationCounts() {
+        StringBuilder sb = new StringBuilder();
+        
+        sb.append("Locations imported:\n");
+        sb.append("-------------------\n");
+        
+        sb.append(String.format("%-5s %-7d \n%-5s %-7d \n%-5s %-7d \n", "New", newLocations, "Amended", amendedLocations, "Deleted", deletedLocations));
+        
+        return sb.toString();
+    }
 
     public String getScheduleCounts() {
         StringBuilder sb = new StringBuilder();

@@ -4,7 +4,7 @@
  */
 package diagrammer.tools.com.cifreader.cifrecord.scheduleheader;
 
-import diagrammer.tools.com.cifreader.cifbuilder.update.UpdateLocationBuilder;
+import diagrammer.tools.com.cifreader.cifbuilder.LocationBuilder;
 import java.util.LinkedHashMap;
 import java.util.Map;
 

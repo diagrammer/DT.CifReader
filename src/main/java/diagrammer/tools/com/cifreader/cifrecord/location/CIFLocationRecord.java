@@ -10,7 +10,7 @@ import com.opencsv.bean.CsvBindByPosition;
  *
  * @author supershaun
  */
-public record CIFLocationUpdate(@CsvBindByPosition(position = 0) String recordAction,
+public record CIFLocationRecord(@CsvBindByPosition(position = 0) String recordAction,
         @CsvBindByPosition(position = 1)String tiploc,
         @CsvBindByPosition(position = 2)String capsId,
         @CsvBindByPosition(position = 3)String nalco,
@@ -23,7 +23,7 @@ public record CIFLocationUpdate(@CsvBindByPosition(position = 0) String recordAc
         @CsvBindByPosition(position = 10)String newTiploc,
         String spare) {
     
-    public static CIFLocationUpdate POISON_PILL = new CIFLocationUpdate(null, null, null, null, null, null, null, null, null, null, null, null);
+    public static CIFLocationRecord POISON_PILL = new CIFLocationRecord(null, null, null, null, null, null, null, null, null, null, null, null);
     
     public boolean isPoisonPill() {
         return this == POISON_PILL;

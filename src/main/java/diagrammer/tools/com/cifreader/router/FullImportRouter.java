@@ -8,12 +8,13 @@ import diagrammer.tools.com.cifreader.cifbuilder.AssociationBuilder;
 import diagrammer.tools.com.cifreader.cifbuilder.CIFBuilder;
 import diagrammer.tools.com.cifreader.cifbuilder.EndOfFileBuilder;
 import diagrammer.tools.com.cifreader.cifbuilder.HeaderBuilder;
-import diagrammer.tools.com.cifreader.cifbuilder.LocationBuilder;
 import diagrammer.tools.com.cifreader.cifbuilder.ScheduleBuilder;
+import diagrammer.tools.com.cifreader.cifbuilder.LocationBuilder;
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
 import diagrammer.tools.com.cifreader.cifrecord.fileheader.FileHeaderRecord;
-import diagrammer.tools.com.cifreader.cifrecord.location.LocationRecord;
+import diagrammer.tools.com.cifreader.cifrecord.location.CIFLocationRecord;
 import diagrammer.tools.com.cifreader.producer.CIFLine;
+import diagrammer.tools.com.cifreader.reports.ImportReportCollector;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,26 +29,30 @@ public class FullImportRouter implements Runnable {
 
     private final BlockingQueue<CIFLine> stringQueue;
     private final BlockingQueue<FileHeaderRecord> headerQueue;
-    private final BlockingQueue<LocationRecord> locationQueue;
+    private final BlockingQueue<CIFLocationRecord> locationQueue;
     private final BlockingQueue<CIFBasicSchedule> scheduleQueue;
     private final BlockingQueue<CIFBasicSchedule> stationEventQueue;
+    
+    private final ImportReportCollector collector;
 
     private final Map<String, CIFBuilder> parsers;
 
     public FullImportRouter(BlockingQueue<CIFLine> stringQueue, 
             BlockingQueue<FileHeaderRecord> headerQueue, 
-            BlockingQueue<LocationRecord> locationQueue, 
+            BlockingQueue<CIFLocationRecord> locationQueue, 
             BlockingQueue<CIFBasicSchedule> scheduleQueue, 
-            BlockingQueue<CIFBasicSchedule> stationEventQueue) {
+            BlockingQueue<CIFBasicSchedule> stationEventQueue,
+            ImportReportCollector collector) {
         this.stringQueue = stringQueue;
         this.headerQueue = headerQueue;
         this.locationQueue = locationQueue;
         this.scheduleQueue = scheduleQueue;
         this.stationEventQueue = stationEventQueue;
+        this.collector = collector;
 
         // Used for parsing the file. Each bulider places a completed object on the queue for processing by other consumers.
         CIFBuilder headerBuilder = new HeaderBuilder(this.headerQueue);
-        CIFBuilder locationBuilder = new LocationBuilder(this.locationQueue);
+        CIFBuilder locationBuilder = new LocationBuilder(this.locationQueue, this.collector);
         CIFBuilder assBuilder = new AssociationBuilder();
         CIFBuilder scheduleBuilder = new ScheduleBuilder(List.of(this.scheduleQueue, this.stationEventQueue));
         CIFBuilder endOfFileBuilder = new EndOfFileBuilder();
