@@ -12,7 +12,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.concurrent.BlockingQueue;
-import java.util.concurrent.TimeUnit;
 
 /**
  *
@@ -44,7 +43,6 @@ public class RecordConsumer<T extends Record> implements Runnable {
         System.getLogger(RecordConsumer.class.getName()).log(System.Logger.Level.INFO, "{0} now running", Thread.currentThread().getName());
 
         Integer numberRecords = 0;
-        Integer numberAttempts = 0;
 
         try (BufferedWriter bufferedWriter = new BufferedWriter(Files.newBufferedWriter(
                 Path.of(path),
@@ -54,30 +52,23 @@ public class RecordConsumer<T extends Record> implements Runnable {
                 1024 * 1024)) {
 
             while (true) {
-                T record = recordQueue.poll(500, TimeUnit.MILLISECONDS);
+                T record = recordQueue.take();
 
-                if (record != null) {
-                    if (record == poisonPill) {
-                        // Nothing more to come - flush the buffer and finish up
-                        System.getLogger(RecordConsumer.class.getName()).log(System.Logger.Level.WARNING, "{0} Poison pill. Flushing and finishing", Thread.currentThread().getName());
-                        bufferedWriter.flush();
-                        break;
-                    }
-                    
-                    String output = writer.write(record);
-                    bufferedWriter.write(output);
+                if (record == poisonPill) {
+                    // Nothing more to come - flush the buffer and finish up
+                    System.getLogger(RecordConsumer.class.getName()).log(System.Logger.Level.INFO, "{0} Poison pill. Flushing and finishing", Thread.currentThread().getName());
+                    System.getLogger(RecordConsumer.class.getName()).log(System.Logger.Level.INFO, "{0} Items left to process: {1} ", new Object[]{Thread.currentThread().getName(), recordQueue.size()});
+                    bufferedWriter.flush();
+                    return;
+                }
 
-                    numberRecords++;
+                String output = writer.write(record);
+                bufferedWriter.write(output);
 
-                    if (numberRecords % flushRate == 0) {
-                        bufferedWriter.flush();
-                    }
+                numberRecords++;
 
-                    // Reset just in case there was some latency
-                    numberAttempts = 0;
-                } else {
-                    System.getLogger(RecordConsumer.class.getName()).log(System.Logger.Level.WARNING, "{0} Failed to get a record, retrying", Thread.currentThread().getName());
-                    numberAttempts++;
+                if (numberRecords % flushRate == 0) {
+                    bufferedWriter.flush();
                 }
             }
 
@@ -87,7 +78,5 @@ public class RecordConsumer<T extends Record> implements Runnable {
             System.getLogger(RecordConsumer.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
             Thread.currentThread().interrupt();
         }
-
-        System.getLogger(RecordConsumer.class.getName()).log(System.Logger.Level.INFO, "{0} Finishing up.", Thread.currentThread().getName());
     }
 }

@@ -4,6 +4,7 @@
  */
 package diagrammer.tools.com.cifreader.producer;
 
+import diagrammer.tools.com.cifreader.consumer.RecordConsumer;
 import java.io.IOException;
 import java.nio.charset.Charset;
 import java.nio.file.Files;
@@ -57,8 +58,7 @@ public class StringProducer implements Runnable {
         } finally {
             // Signal the end of processing
             stringQueue.offer(CIFLine.POISON_PILL);
+            System.getLogger(StringProducer.class.getName()).log(System.Logger.Level.INFO, "{0} Poison pill. Flushing and finishing", Thread.currentThread().getName());
         }
-
-        System.getLogger(StringProducer.class.getName()).log(System.Logger.Level.INFO, "{0} finished. Poison pill queued", Thread.currentThread().getName());
     }
 }

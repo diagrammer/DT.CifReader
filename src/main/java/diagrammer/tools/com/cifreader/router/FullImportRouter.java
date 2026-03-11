@@ -13,6 +13,7 @@ import diagrammer.tools.com.cifreader.cifbuilder.LocationBuilder;
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
 import diagrammer.tools.com.cifreader.cifrecord.fileheader.FileHeaderRecord;
 import diagrammer.tools.com.cifreader.cifrecord.location.CIFLocationRecord;
+import diagrammer.tools.com.cifreader.pipeline.FullImportQueues;
 import diagrammer.tools.com.cifreader.producer.CIFLine;
 import diagrammer.tools.com.cifreader.reports.ImportReportCollector;
 import java.util.HashMap;
@@ -80,6 +81,10 @@ public class FullImportRouter implements Runnable {
         endOfFileBuilder.getParsers().forEach((recordType) -> {
             parsers.put(recordType, endOfFileBuilder);
         });
+    }
+    
+    public FullImportRouter(FullImportQueues queues, ImportReportCollector collector) {
+        this(queues.stringQueue(), queues.headerQueue(), queues.locationQueue(), queues.scheduleQueue(), queues.stationEventQueue(), collector);
     }
 
     @Override

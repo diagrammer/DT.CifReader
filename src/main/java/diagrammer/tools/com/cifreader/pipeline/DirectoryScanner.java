@@ -9,7 +9,6 @@ import diagrammer.tools.com.cifreader.DTCifReaderMode;
 import diagrammer.tools.com.cifreader.ProducerConsumerConfig;
 import java.io.File;
 import java.util.List;
-import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -27,7 +26,7 @@ public class DirectoryScanner {
         final String UPDATEFILE_PATH = TARGET_PATH + CIFReaderConfig.get("dt.cifreader.ciffile.update.path");
         final int MAX_FILES = Integer.parseInt(CIFReaderConfig.get("dt.cifreader.maxfiles"));
         
-        Set<String> fileNames = Stream.
+        List<String> fileNames = Stream.
                 of(
                     new File(UPDATEFILE_PATH).listFiles()
                 ).
@@ -41,7 +40,8 @@ public class DirectoryScanner {
                 limit(
                         MAX_FILES
                 ).
-                collect(Collectors.toSet());
+                sorted().
+                collect(Collectors.toList());
         
         // Create a directory for each of these
         fileNames.

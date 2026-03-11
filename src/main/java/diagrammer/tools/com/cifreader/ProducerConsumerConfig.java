@@ -4,10 +4,19 @@
  */
 package diagrammer.tools.com.cifreader;
 
+import diagrammer.tools.com.cifreader.pipeline.OutputPaths;
+
 /**
  *
  * @author supershaun
  */
 public record ProducerConsumerConfig(String inputPath, String outputPath, DTCifReaderMode mode, String threadSuffix) {
-    
+    public OutputPaths createOutputPaths() {        
+        return new OutputPaths(outputPath() + CIFReaderConfig.get("output.header.csv"), 
+                outputPath() + CIFReaderConfig.get("output.location.csv"), 
+                outputPath() + CIFReaderConfig.get("output.schedule.csv"),
+                outputPath() + CIFReaderConfig.get("output.schedule.delete.csv"),
+                outputPath() + CIFReaderConfig.get("output.events.csv")
+        );
+    }
 }

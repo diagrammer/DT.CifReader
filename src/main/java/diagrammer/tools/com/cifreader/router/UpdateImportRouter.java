@@ -13,6 +13,7 @@ import diagrammer.tools.com.cifreader.cifbuilder.update.UpdateScheduleBuilder;
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
 import diagrammer.tools.com.cifreader.cifrecord.fileheader.FileHeaderRecord;
 import diagrammer.tools.com.cifreader.cifrecord.location.CIFLocationRecord;
+import diagrammer.tools.com.cifreader.pipeline.UpdateImportQueues;
 import diagrammer.tools.com.cifreader.producer.CIFLine;
 import diagrammer.tools.com.cifreader.reports.ImportReportCollector;
 import java.util.HashMap;
@@ -29,8 +30,8 @@ public class UpdateImportRouter implements Runnable {
 
     private final BlockingQueue<CIFLine> stringQueue;
     private final BlockingQueue<FileHeaderRecord> headerQueue;
-    private final BlockingQueue<CIFLocationRecord> upsertLocationQueue;
-    private final BlockingQueue<CIFBasicSchedule> upsertScheduleQueue;
+    private final BlockingQueue<CIFLocationRecord> locationQueue;
+    private final BlockingQueue<CIFBasicSchedule> scheduleQueue;
     private final BlockingQueue<CIFBasicSchedule> deleteScheduleQueue;
     private final BlockingQueue<CIFBasicSchedule> stationEventQueue;
 
@@ -47,17 +48,17 @@ public class UpdateImportRouter implements Runnable {
             ImportReportCollector reportCollector) {
         this.stringQueue = stringQueue;
         this.headerQueue = headerQueue;
-        this.upsertLocationQueue = locationQueue;
-        this.upsertScheduleQueue = scheduleQueue;
+        this.locationQueue = locationQueue;
+        this.scheduleQueue = scheduleQueue;
         this.deleteScheduleQueue = deleteScheduleQueue;
         this.stationEventQueue = stationEventQueue;
         this.reportCollector = reportCollector;
 
         // Used for parsing the file. Each bulider places a completed object on the queue for processing by other consumers.
         CIFBuilder headerBuilder = new HeaderBuilder(this.headerQueue);
-        CIFBuilder locationBuilder = new LocationBuilder(this.upsertLocationQueue, this.reportCollector);
+        CIFBuilder locationBuilder = new LocationBuilder(this.locationQueue, this.reportCollector);
         CIFBuilder assBuilder = new AssociationBuilder();
-        CIFBuilder scheduleBuilder = new UpdateScheduleBuilder(List.of(this.upsertScheduleQueue, this.stationEventQueue), this.deleteScheduleQueue, this.reportCollector);
+        CIFBuilder scheduleBuilder = new UpdateScheduleBuilder(List.of(this.scheduleQueue, this.stationEventQueue), this.deleteScheduleQueue, this.reportCollector);
         CIFBuilder endOfFileBuilder = new EndOfFileBuilder();
 
         // Used for routing to the appropriate parsers
@@ -85,6 +86,10 @@ public class UpdateImportRouter implements Runnable {
         });
     }
 
+    public UpdateImportRouter(UpdateImportQueues queues, ImportReportCollector collector) {
+        this(queues.stringQueue(), queues.headerQueue(), queues.locationQueue(), queues.scheduleQueue(), queues.scheduleDeleteQueue(), queues.stationEventQueue(), collector);
+    }
+
     @Override
     public void run() {
         System.getLogger(UpdateImportRouter.class.getName()).log(System.Logger.Level.INFO, "{0} now running", Thread.currentThread().getName());
@@ -93,51 +98,48 @@ public class UpdateImportRouter implements Runnable {
         CIFLine currentLine = new CIFLine(0, "");
         String currentRecordType;
 
-        Integer attempts = 0;
-
         while (true) {
             try {
-                currentLine = stringQueue.poll(500, TimeUnit.MILLISECONDS);
+                currentLine = stringQueue.take();
 
                 if (currentLine.isPoisonPill()) {
                     // Stop the processing
                     boolean headerPill = headerQueue.offer(FileHeaderRecord.POISON_PILL, 1, TimeUnit.SECONDS);
-                    boolean locationPill = upsertLocationQueue.offer(CIFLocationRecord.POISON_PILL, 1, TimeUnit.SECONDS);
-                    boolean schedulePill = upsertScheduleQueue.offer(CIFBasicSchedule.POISON_PILL, 1, TimeUnit.SECONDS);
+                    boolean locationPill = locationQueue.offer(CIFLocationRecord.POISON_PILL, 1, TimeUnit.SECONDS);
+                    boolean schedulePill = scheduleQueue.offer(CIFBasicSchedule.POISON_PILL, 1, TimeUnit.SECONDS);
                     boolean deleteSchedulePill = deleteScheduleQueue.offer(CIFBasicSchedule.POISON_PILL, 1, TimeUnit.SECONDS);
                     boolean stationEventPill = stationEventQueue.offer(CIFBasicSchedule.POISON_PILL, 1, TimeUnit.SECONDS);
+
+                    /*
+                        this.headerQueue = headerQueue;
+                        this.locationQueue = locationQueue;
+                        this.scheduleQueue = scheduleQueue;
+                        this.deleteScheduleQueue = deleteScheduleQueue;
+                        this.stationEventQueue = stationEventQueue;
+                    */
                     
-                    System.getLogger(UpdateImportRouter.class.getName()).log(System.Logger.Level.WARNING, 
-                            "{0} Poison pill results: \nheaderPill {1} \nlocationPill {2} \nschedulePill {3} \ndeletSchedulePill {4} \nstationEventPill {5} ", 
+                    System.getLogger(UpdateImportRouter.class.getName()).log(System.Logger.Level.WARNING,
+                            "{0} Poison pill results: \nheaderPill {1} \nlocationPill {2} \nschedulePill {3} \ndeletSchedulePill {4} \nstationEventPill {5} ",
                             new Object[]{Thread.currentThread().getName(), headerPill, locationPill, schedulePill, deleteSchedulePill, stationEventPill});
-                    
-                    break;
+                    return;
                 }
 
-                if (currentLine == null) {
-                    // Let's go around again!
-                    attempts++;
-                    System.getLogger(UpdateImportRouter.class.getName()).log(System.Logger.Level.WARNING, "{0} Failed to get a record, retrying", Thread.currentThread().getName());
-                } else {
-                    // Take the fist two characters of the line, which matches up to one of the parsers (e.g. LO, LI, BS etc)
-                    attempts = 0;
-                    currentRecordType = currentLine.line().substring(0, 2);
+                // Take the fist two characters of the line, which matches up to one of the parsers (e.g. LO, LI, BS etc)
+                currentRecordType = currentLine.line().substring(0, 2);
 
-                    CIFBuilder builder = parsers.get(currentRecordType);
+                CIFBuilder builder = parsers.get(currentRecordType);
 
-                    if (builder == null) {
-                        System.getLogger(FullImportRouter.class.getName()).log(System.Logger.Level.WARNING, "Unknown record type {0} on line {1}", new Object[]{currentRecordType, currentLine.line()});
-                        continue;
-                    }
-
-                    builder.addLine(currentLine.line());
+                if (builder == null) {
+                    System.getLogger(FullImportRouter.class.getName()).log(System.Logger.Level.WARNING, "Unknown record type {0} on line {1}", new Object[]{currentRecordType, currentLine.line()});
+                    continue;
                 }
+
+                builder.addLine(currentLine.line());
+
             } catch (InterruptedException ex) {
                 System.getLogger(UpdateImportRouter.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
                 Thread.currentThread().interrupt();
             }
         }
-
-        System.getLogger(UpdateImportRouter.class.getName()).log(System.Logger.Level.INFO, "{0} finishing up (hit retry count)", Thread.currentThread().getName());
     }
 }

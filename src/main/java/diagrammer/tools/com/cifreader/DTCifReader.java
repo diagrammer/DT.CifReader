@@ -3,8 +3,8 @@
  */
 package diagrammer.tools.com.cifreader;
 
-import diagrammer.tools.com.cifreader.pipeline.DirectoryScanner;
-import diagrammer.tools.com.cifreader.pipeline.UpdateImportProducerConsumer;
+import diagrammer.tools.com.cifreader.pipeline.DirectoryScannerUpdatedPC;
+import diagrammer.tools.com.cifreader.pipeline.UpdateImporter;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -20,11 +20,11 @@ public class DTCifReader {
 
         // Updates
         
-        DirectoryScanner ds = new DirectoryScanner();
+        DirectoryScannerUpdatedPC ds = new DirectoryScannerUpdatedPC();
         
-        List<UpdateImportProducerConsumer> jobs = ds.run();
+        List<UpdateImporter> jobs = ds.run();
         
-        ExecutorService es = Executors.newFixedThreadPool(3);
+        ExecutorService es = Executors.newFixedThreadPool(1);
         
         for(Runnable pc : jobs) {
             es.submit(pc);
@@ -36,6 +36,7 @@ public class DTCifReader {
             es.awaitTermination(2, TimeUnit.MINUTES);
         } catch (InterruptedException ex) {
             System.getLogger(DTCifReader.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            Thread.currentThread().interrupt();
         }
     }
 }
