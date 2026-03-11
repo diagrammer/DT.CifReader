@@ -22,7 +22,20 @@ public record ImportReport(String inputPath,
         int numberStationEvents,
         int newLocations,
         int amendedLocations,
-        int deletedLocations) {
+        int deletedLocations,
+        String hash) {
+    
+    public String getFriendlyFileInfo() {
+        StringBuilder sb = new StringBuilder();
+        
+        sb.append("File imported : \n");
+        sb.append(filename());
+        sb.append("\nFile hash   : \n");
+        sb.append(hash);
+        sb.append("\n\n");
+        
+        return sb.toString();
+    }
     
     public String getFriendlyLocationCounts() {
         StringBuilder sb = new StringBuilder();

@@ -30,6 +30,8 @@ public class ImportReportCollector {
     private int newLocation;
     private int amendLocation;
     private int deleteLocation;
+    
+    private String sha256FileHash;
 
     public ImportReportCollector(String inputPath, String fileName) {
         this.inputPath = inputPath;
@@ -38,6 +40,10 @@ public class ImportReportCollector {
         this.stpCounts = new HashMap<>();
         this.actionCounts = new HashMap<>();
         this.actionAndStpCounts = new HashMap<>();
+    }
+    
+    public void setSha256Hash(String hash) {
+        this.sha256FileHash = hash;
     }
 
     public void recordLocationSeen(CIFLocationRecord locationUpdate) {
@@ -74,7 +80,8 @@ public class ImportReportCollector {
                 stationEventRowsEmitted,
                 newLocation,
                 amendLocation,
-                deleteLocation
+                deleteLocation,
+                sha256FileHash
         );
     }
 }

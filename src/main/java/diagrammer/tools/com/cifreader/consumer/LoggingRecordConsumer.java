@@ -38,6 +38,7 @@ public class LoggingRecordConsumer implements Runnable {
                 StandardOpenOption.TRUNCATE_EXISTING),
                 1024 * 1024)) {
             
+            bufferedWriter.append(reportToWrite.getFriendlyFileInfo());
             bufferedWriter.append(reportToWrite.getFriendlyLocationCounts());
             bufferedWriter.append(reportToWrite.getFriendlyScheduleCounts());
             bufferedWriter.append(reportToWrite.getStationEvents());

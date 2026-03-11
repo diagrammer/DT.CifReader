@@ -9,5 +9,8 @@ package diagrammer.tools.com.cifreader.reports;
  * @author supershaun
  */
 public record ActionSTPKey(String action, String stpInd) {
-    
+    @Override
+    public String toString() {
+        return action + ":" + stpInd;
+    }
 }

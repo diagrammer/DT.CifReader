@@ -5,7 +5,9 @@
 package diagrammer.tools.com.cifreader.pipeline;
 
 import diagrammer.tools.com.cifreader.ProducerConsumerConfig;
+import diagrammer.tools.com.cifreader.consumer.LoggingRecordConsumer;
 import diagrammer.tools.com.cifreader.reports.ImportReportCollector;
+import java.nio.file.Path;
 import java.util.List;
 
 /**
@@ -24,15 +26,23 @@ public abstract class AbstractImporter<Q> implements Runnable {
 
     @Override
     public final void run() {
-        Q queues = createQueues();
+        ImportReportCollector report = createReportCollector();
         
-        ImportReportCollector report = new ImportReportCollector(pcc.inputPath(), pcc.threadSuffix());
+        System.getLogger(getClass().getName())
+                .log(System.Logger.Level.INFO, "Hashing file {0}", pcc.inputPath());
+        
+        String sha256FileHash = FileHash.sha256(Path.of(pcc.inputPath()));
+        
+        report.setSha256Hash(sha256FileHash);
+        
+        Q queues = createQueues();
 
         List<NamedTask> tasks = createTasks(queues, report);
 
         new CifPipelineRunner().runAll(tasks);
 
         logImportSummary(report);
+        
     }
 
     protected abstract Q createQueues();
@@ -40,10 +50,14 @@ public abstract class AbstractImporter<Q> implements Runnable {
     protected abstract List<NamedTask> createTasks(Q queues, ImportReportCollector report);
 
     protected ImportReportCollector createReportCollector() {
-        return new ImportReportCollector(pcc.inputPath(), pcc.threadSuffix());
+        return new ImportReportCollector(pcc.outputPath(), pcc.threadSuffix());
     }
 
     protected void logImportSummary(ImportReportCollector report) {
+        LoggingRecordConsumer logging = new LoggingRecordConsumer(report.toReport());
+        
+        logging.run();
+        
         System.getLogger(getClass().getName())
                 .log(System.Logger.Level.INFO, report.toString());
     }
