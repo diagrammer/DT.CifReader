@@ -4,6 +4,7 @@
  */
 package diagrammer.tools.com.cifreader.reports;
 
+import com.fasterxml.jackson.annotation.JsonAutoDetect;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -13,6 +14,11 @@ import java.util.stream.Collectors;
  *
  * @author supershaun
  */
+@JsonAutoDetect(
+    fieldVisibility = JsonAutoDetect.Visibility.ANY,
+    getterVisibility = JsonAutoDetect.Visibility.NONE,
+    isGetterVisibility = JsonAutoDetect.Visibility.NONE
+)
 public record ImportReport(String inputPath,
         String filename,
         Map<TOCStpKey, Integer> scheduleCounts,

@@ -12,6 +12,6 @@ public record TOCStpKey(String toc, String stpInd) {
 
     @Override
     public String toString() {
-        return toc + ":" + stpInd;
+        return (toc.isBlank() ? "[NO TOC]" : toc) + ":" + stpInd;
     }
 }

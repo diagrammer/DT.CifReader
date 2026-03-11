@@ -12,6 +12,6 @@ public record TOCActionKey(String toc, String actionKey) {
 
     @Override
     public String toString() {
-        return toc + ":" + actionKey;
+        return (toc.isBlank() ? "[NO TOC]" : toc) + ":" + actionKey;
     }
 }
