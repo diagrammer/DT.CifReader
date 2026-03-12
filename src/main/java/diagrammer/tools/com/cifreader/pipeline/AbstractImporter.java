@@ -5,9 +5,11 @@
 package diagrammer.tools.com.cifreader.pipeline;
 
 import diagrammer.tools.com.cifreader.ProducerConsumerConfig;
+import diagrammer.tools.com.cifreader.audit.HashAuditEntry;
 import diagrammer.tools.com.cifreader.consumer.LoggingRecordConsumer;
 import diagrammer.tools.com.cifreader.reports.ImportReportCollector;
 import java.nio.file.Path;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -35,6 +37,11 @@ public abstract class AbstractImporter<Q> implements Runnable {
         
         report.setSha256Hash(sha256FileHash);
         
+        if(pcc.registry().hashExists(sha256FileHash)) {
+            System.getLogger(getClass().getName()).log(System.Logger.Level.INFO, "This file has been seen before (exists in hashes) - skipping");
+            return;
+        }
+        
         Q queues = createQueues();
 
         List<NamedTask> tasks = createTasks(queues, report);
@@ -42,6 +49,8 @@ public abstract class AbstractImporter<Q> implements Runnable {
         new CifPipelineRunner().runAll(tasks);
 
         logImportSummary(report);
+        
+        pcc.registry().registerSuccessfulHash(new HashAuditEntry(sha256FileHash, pcc.inputPath(), LocalDateTime.now().toString()));
         
     }
 

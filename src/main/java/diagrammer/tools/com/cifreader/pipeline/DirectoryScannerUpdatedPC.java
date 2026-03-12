@@ -7,6 +7,7 @@ package diagrammer.tools.com.cifreader.pipeline;
 import diagrammer.tools.com.cifreader.CIFReaderConfig;
 import diagrammer.tools.com.cifreader.DTCifReaderMode;
 import diagrammer.tools.com.cifreader.ProducerConsumerConfig;
+import diagrammer.tools.com.cifreader.audit.HashAuditRegistry;
 import java.io.File;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -25,6 +26,7 @@ public class DirectoryScannerUpdatedPC {
         final String FULLFILE_PATH = TARGET_PATH + CIFReaderConfig.get("dt.cifreader.ciffile.full.path");
         final String UPDATEFILE_PATH = TARGET_PATH + CIFReaderConfig.get("dt.cifreader.ciffile.update.path");
         final int MAX_FILES = Integer.parseInt(CIFReaderConfig.get("dt.cifreader.maxfiles"));
+        final HashAuditRegistry registry = new HashAuditRegistry();
         
         List<String> fileNames = Stream.
                 of(
@@ -59,7 +61,7 @@ public class DirectoryScannerUpdatedPC {
         List<UpdateImporter> pc = fileNames.
                 stream().
                 map(
-                        (fileName) -> new ProducerConsumerConfig(UPDATEFILE_PATH + fileName, UPDATEFILE_PATH + "" + fileName + ".update/", MODE, fileName)
+                        (fileName) -> new ProducerConsumerConfig(UPDATEFILE_PATH + fileName, UPDATEFILE_PATH + "" + fileName + ".update/", MODE, fileName, registry)
                 ).
                 map(
                         (pathRecord) -> new UpdateImporter(pathRecord)
