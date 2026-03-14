@@ -5,6 +5,7 @@
 package diagrammer.tools.com.cifreader.pipeline;
 
 import diagrammer.tools.com.cifreader.ProducerConsumerConfig;
+import diagrammer.tools.com.cifreader.audit.ImportAuditRepository;
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
 import diagrammer.tools.com.cifreader.cifrecord.composites.ScheduleEventRecord;
 import diagrammer.tools.com.cifreader.cifrecord.fileheader.FileHeaderRecord;
@@ -27,8 +28,8 @@ import java.util.concurrent.ArrayBlockingQueue;
  */
 public class UpdateImporter extends AbstractImporter<UpdateImportQueues> {
 
-    public UpdateImporter(ProducerConsumerConfig pcc) {
-        super(pcc);
+    public UpdateImporter(ProducerConsumerConfig pcc, ImportAuditRepository repo) {
+        super(pcc, repo);
     }
 
     @Override

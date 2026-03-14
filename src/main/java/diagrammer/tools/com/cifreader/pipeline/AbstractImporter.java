@@ -5,11 +5,9 @@
 package diagrammer.tools.com.cifreader.pipeline;
 
 import diagrammer.tools.com.cifreader.ProducerConsumerConfig;
-import diagrammer.tools.com.cifreader.audit.HashAuditEntry;
+import diagrammer.tools.com.cifreader.audit.ImportAuditRepository;
 import diagrammer.tools.com.cifreader.consumer.LoggingRecordConsumer;
 import diagrammer.tools.com.cifreader.reports.ImportReportCollector;
-import java.nio.file.Path;
-import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -20,27 +18,22 @@ public abstract class AbstractImporter<Q> implements Runnable {
 
     protected final ProducerConsumerConfig pcc;
     protected final OutputPaths paths;
+    protected final ImportAuditRepository repo;
 
-    protected AbstractImporter(ProducerConsumerConfig pcc) {
+    protected AbstractImporter(ProducerConsumerConfig pcc, ImportAuditRepository repo) {
         this.pcc = pcc;
         this.paths = pcc.createOutputPaths();
+        this.repo = repo;
     }
 
     @Override
     public final void run() {
         ImportReportCollector report = createReportCollector();
         
+        report.setSha256Hash(pcc.fileHash());
+        
         System.getLogger(getClass().getName())
                 .log(System.Logger.Level.INFO, "Hashing file {0}", pcc.inputPath());
-        
-        String sha256FileHash = FileHash.sha256(Path.of(pcc.inputPath()));
-        
-        report.setSha256Hash(sha256FileHash);
-        
-        if(pcc.registry().hashExists(sha256FileHash)) {
-            System.getLogger(getClass().getName()).log(System.Logger.Level.INFO, "This file has been seen before (exists in hashes) - skipping");
-            return;
-        }
         
         Q queues = createQueues();
 
@@ -50,8 +43,7 @@ public abstract class AbstractImporter<Q> implements Runnable {
 
         logImportSummary(report);
         
-        pcc.registry().registerSuccessfulHash(new HashAuditEntry(sha256FileHash, pcc.inputPath(), LocalDateTime.now().toString()));
-        
+        repo.recordSuccessfulImport(report.toReport());
     }
 
     protected abstract Q createQueues();

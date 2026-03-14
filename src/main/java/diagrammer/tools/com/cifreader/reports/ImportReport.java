@@ -5,6 +5,8 @@
 package diagrammer.tools.com.cifreader.reports;
 
 import com.fasterxml.jackson.annotation.JsonAutoDetect;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -30,6 +32,16 @@ public record ImportReport(String inputPath,
         int amendedLocations,
         int deletedLocations,
         String hash) {
+    
+    private static final ObjectMapper mapper = new ObjectMapper();
+    
+    public String toJson() {
+         try {
+            return mapper.writeValueAsString(this);
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException("Failed to serialise ImportReport", e);
+        }
+    }
     
     public String getFriendlyFileInfo() {
         StringBuilder sb = new StringBuilder();

@@ -5,13 +5,12 @@
 package diagrammer.tools.com.cifreader;
 
 import diagrammer.tools.com.cifreader.pipeline.OutputPaths;
-import diagrammer.tools.com.cifreader.audit.HashAuditRegistry;
 
 /**
  *
  * @author supershaun
  */
-public record ProducerConsumerConfig(String inputPath, String outputPath, DTCifReaderMode mode, String threadSuffix, HashAuditRegistry registry) {
+public record ProducerConsumerConfig(String inputPath, String outputPath, DTCifReaderMode mode, String threadSuffix, String fileHash) {
     public OutputPaths createOutputPaths() {        
         return new OutputPaths(outputPath() + CIFReaderConfig.get("output.header.csv"), 
                 outputPath() + CIFReaderConfig.get("output.location.csv"), 
