@@ -45,7 +45,6 @@ public class DirectoryScannerUpdatedPC {
         final String FULLFILE_PATH = TARGET_PATH + CIFReaderConfig.get("dt.cifreader.ciffile.full.path");
         final String UPDATEFILE_PATH = TARGET_PATH + CIFReaderConfig.get("dt.cifreader.ciffile.update.path");
         final int MAX_FILES = Integer.parseInt(CIFReaderConfig.get("dt.cifreader.maxfiles"));
-        final HashAuditRegistry registry = new HashAuditRegistry();
 
         // Make sure the files actually exist!
         File[] files = new File(UPDATEFILE_PATH).listFiles();
@@ -99,7 +98,7 @@ public class DirectoryScannerUpdatedPC {
                 map(
                         (updateFile) -> new ProducerConsumerConfig(
                                 Path.of(UPDATEFILE_PATH, updateFile.fileName()).toString(),
-                                Path.of(UPDATEFILE_PATH, updateFile.fileName() + ".update").toString(),
+                                Path.of(UPDATEFILE_PATH, updateFile.fileName() + ".update/").toString(),
                                 MODE,
                                 updateFile.fileName(),
                                 updateFile.hash())

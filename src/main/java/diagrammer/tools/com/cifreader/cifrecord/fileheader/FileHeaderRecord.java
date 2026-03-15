@@ -4,10 +4,18 @@
  */
 package diagrammer.tools.com.cifreader.cifrecord.fileheader;
 
+import com.fasterxml.jackson.annotation.JsonAutoDetect;
+import com.opencsv.bean.CsvIgnore;
+
 /**
  *
  * @author supershaun
  */
+@JsonAutoDetect(
+    fieldVisibility = JsonAutoDetect.Visibility.ANY,
+    getterVisibility = JsonAutoDetect.Visibility.NONE,
+    isGetterVisibility = JsonAutoDetect.Visibility.NONE
+)
 public record FileHeaderRecord(
         String RECORD_ID, 
         String MAINFRAME_ID, 
@@ -21,7 +29,7 @@ public record FileHeaderRecord(
         String USER_EXTRACT_ENDDATE, 
         String SPARE
         ) {
-    
+    @CsvIgnore
     public final static FileHeaderRecord POISON_PILL = new FileHeaderRecord(null, null, null, null, null, null, null, null, null, null, null);
     
     public boolean isPoisonPill() {

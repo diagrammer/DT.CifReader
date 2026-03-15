@@ -7,6 +7,7 @@ package diagrammer.tools.com.cifreader.reports;
 import com.fasterxml.jackson.annotation.JsonAutoDetect;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import diagrammer.tools.com.cifreader.cifrecord.fileheader.FileHeaderRecord;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -31,7 +32,8 @@ public record ImportReport(String inputPath,
         int newLocations,
         int amendedLocations,
         int deletedLocations,
-        String hash) {
+        String hash, 
+        FileHeaderRecord fileHeaderRecord) {
     
     private static final ObjectMapper mapper = new ObjectMapper();
     

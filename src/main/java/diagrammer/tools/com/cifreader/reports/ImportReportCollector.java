@@ -6,6 +6,7 @@ package diagrammer.tools.com.cifreader.reports;
 
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
 import diagrammer.tools.com.cifreader.cifrecord.composites.ScheduleEventRecord;
+import diagrammer.tools.com.cifreader.cifrecord.fileheader.FileHeaderRecord;
 import diagrammer.tools.com.cifreader.cifrecord.location.CIFLocationRecord;
 import java.util.HashMap;
 import java.util.List;
@@ -31,6 +32,7 @@ public class ImportReportCollector {
     private int amendLocation;
     private int deleteLocation;
     
+    private FileHeaderRecord fileHeaderRecord;
     private String sha256FileHash;
 
     public ImportReportCollector(String inputPath, String fileName) {
@@ -44,6 +46,10 @@ public class ImportReportCollector {
     
     public void setSha256Hash(String hash) {
         this.sha256FileHash = hash;
+    }
+    
+    public void setFileHeader(FileHeaderRecord fileHeaderRecord) {
+        this.fileHeaderRecord = fileHeaderRecord;
     }
 
     public void recordLocationSeen(CIFLocationRecord locationUpdate) {
@@ -81,7 +87,8 @@ public class ImportReportCollector {
                 newLocation,
                 amendLocation,
                 deleteLocation,
-                sha256FileHash
+                sha256FileHash,
+                fileHeaderRecord
         );
     }
 }

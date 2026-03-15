@@ -4,14 +4,16 @@
  */
 package diagrammer.tools.com.cifreader.pipeline;
 
+import java.nio.file.Path;
+
 /**
  *
  * @author supershaun
  */
 public record OutputPaths(
-        String headerPath,
-        String tiplocsPath,
-        String schedulePath,
-        String scheduleDeletePath,
-        String stationEventPath
+        Path headerPath,
+        Path tiplocsPath,
+        Path schedulePath,
+        Path scheduleDeletePath,
+        Path stationEventPath
 ) {}

@@ -15,14 +15,14 @@ import java.nio.file.StandardOpenOption;
 
 public class LoggingRecordConsumer implements Runnable {
 
-    private final String friendlyReportPath;
-    private final String jsonReportPath;
+    private final Path friendlyReportPath;
+    private final Path jsonReportPath;
     private final JsonSerialiser jsonSerialiser;
     private final ImportReport reportToWrite;
 
     public LoggingRecordConsumer(ImportReport reportToWrite) {
-        this.friendlyReportPath = reportToWrite.inputPath() + "import_report.log";
-        this.jsonReportPath = reportToWrite.inputPath() + "import_report.json";
+        this.friendlyReportPath = Path.of(reportToWrite.inputPath(), "import_report.log");
+        this.jsonReportPath = Path.of(reportToWrite.inputPath(), "import_report.json");
         this.jsonSerialiser = new JsonSerialiser();
         this.reportToWrite = reportToWrite;
     }
@@ -32,7 +32,7 @@ public class LoggingRecordConsumer implements Runnable {
         System.getLogger(LoggingRecordConsumer.class.getName()).log(System.Logger.Level.INFO, "{0} now running", Thread.currentThread().getName());
 
         try (BufferedWriter bufferedWriter = new BufferedWriter(Files.newBufferedWriter(
-                Path.of(friendlyReportPath),
+                friendlyReportPath,
                 StandardCharsets.UTF_8,
                 StandardOpenOption.CREATE,
                 StandardOpenOption.TRUNCATE_EXISTING),
@@ -53,7 +53,7 @@ public class LoggingRecordConsumer implements Runnable {
         String jsonReport = jsonSerialiser.write(reportToWrite);
         
         try (BufferedWriter bufferedWriter = new BufferedWriter(Files.newBufferedWriter(
-                Path.of(jsonReportPath),
+                jsonReportPath,
                 StandardCharsets.UTF_8,
                 StandardOpenOption.CREATE,
                 StandardOpenOption.TRUNCATE_EXISTING),

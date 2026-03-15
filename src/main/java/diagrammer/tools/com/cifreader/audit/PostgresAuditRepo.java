@@ -4,7 +4,11 @@
  */
 package diagrammer.tools.com.cifreader.audit;
 
+import diagrammer.tools.com.cifreader.cifbuilder.UpdateFileStatus;
 import diagrammer.tools.com.cifreader.reports.ImportReport;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -31,42 +35,64 @@ public class PostgresAuditRepo implements ImportAuditRepository {
 
     @Override
     public void recordSuccessfulImport(ImportReport report) {
-        try{
-        int rows = jdbcTemplate.update(
-                """
+        // Clean up dates and times for Postgres
+        try {
+            DateTimeFormatter cifDateFormatter = DateTimeFormatter.ofPattern("ddMMyy");
+            LocalDate normalisedExtractDate = LocalDate.parse(report.fileHeaderRecord().EXTRACT_DATE(), cifDateFormatter);
+
+            DateTimeFormatter cifTimeFormatter = DateTimeFormatter.ofPattern("HHmm");
+            LocalTime normalisedExtractTime = LocalTime.parse(report.fileHeaderRecord().EXTRACT_TIME(), cifTimeFormatter);
+
+            int rows = jdbcTemplate.update("""
                 insert into import_audit (
                     filename,
                     file_hash,
+                    update_ind,
                     imported_at,
                     station_events,
                     new_locations,
                     amended_locations,
                     deleted_locations,
+                    last_file_reference,
+                    current_file_reference,
+                    extract_date,
+                    extract_time,
+                    status,
                     report_json
                 )
-                values (?, ?, now(), ?, ?, ?, ?, ?::jsonb)
+                values (?, ?, ?, now(), ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS update_file_status), CAST (? AS jsonb))
                 on conflict (file_hash) do nothing
                 """,
-                report.filename(),
-                report.hash(),
-                report.numberStationEvents(),
-                report.newLocations(),
-                report.amendedLocations(),
-                report.deletedLocations(),
-                report.toJson()
-        );
-
-        if (rows == 0) {
-            throw new IllegalStateException(
-                    "Duplicate import attempt for file: " + report.filename()
+                    report.filename(),
+                    report.hash(),
+                    report.fileHeaderRecord().UPDATE_IND(),
+                    report.numberStationEvents(),
+                    report.newLocations(),
+                    report.amendedLocations(),
+                    report.deletedLocations(),
+                    report.fileHeaderRecord().LAST_FILE_REF(),
+                    report.fileHeaderRecord().CURRENT_FILE_REF(),
+                    normalisedExtractDate,
+                    normalisedExtractTime,
+                    UpdateFileStatus.PARSED.name(),
+                    report.toJson()
             );
-        } else {
-            System.getLogger(PostgresAuditRepo.class.getName()).log(System.Logger.Level.INFO, "Logged report into database. Hash: {0}.", report.hash());
-            hashes.add(report.hash());
-        }} catch (Exception e) {
-            System.getLogger(PostgresAuditRepo.class.getName()).log(System.Logger.Level.ERROR, "Failed to update import_audit table\n\n{0}", e.toString());
+
+            if (rows == 0) {
+                throw new IllegalStateException(
+                        "Duplicate import attempt for file: " + report.filename()
+                );
+            } else {
+                System.getLogger(PostgresAuditRepo.class.getName()).log(System.Logger.Level.INFO, "Logged report into database. Hash: {0}.", report.hash());
+                hashes.add(report.hash());
+            }
+
+        } catch (org.springframework.dao.DataAccessException e) {
+            e.printStackTrace();
+            System.out.println("Root cause: " + e.getMostSpecificCause().getMessage());
+            throw e;
         }
-    }  
+    }
 
     @Override
     public List<ImportAuditRecord> recentImports(int limit) {
@@ -91,7 +117,7 @@ public class PostgresAuditRepo implements ImportAuditRepository {
                 limit
         );
     }
-    
+
     private Set<String> initialise() {
         HashSet<String> hashesFromDb = new HashSet<>(jdbcTemplate.query(
                 """
@@ -100,7 +126,7 @@ public class PostgresAuditRepo implements ImportAuditRepository {
         """,
                 (rs, rowNum) -> rs.getString("file_hash")
         ));
-        
+
         return hashesFromDb;
     }
 }

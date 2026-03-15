@@ -4,12 +4,19 @@
  */
 package diagrammer.tools.com.cifreader.cifrecord.location;
 
+import com.fasterxml.jackson.annotation.JsonAutoDetect;
 import com.opencsv.bean.CsvBindByPosition;
+import com.opencsv.bean.CsvIgnore;
 
 /**
  *
  * @author supershaun
  */
+@JsonAutoDetect(
+    fieldVisibility = JsonAutoDetect.Visibility.ANY,
+    getterVisibility = JsonAutoDetect.Visibility.NONE,
+    isGetterVisibility = JsonAutoDetect.Visibility.NONE
+)
 public record CIFLocationRecord(@CsvBindByPosition(position = 0) String recordAction,
         @CsvBindByPosition(position = 1)String tiploc,
         @CsvBindByPosition(position = 2)String capsId,
@@ -23,6 +30,7 @@ public record CIFLocationRecord(@CsvBindByPosition(position = 0) String recordAc
         @CsvBindByPosition(position = 10)String newTiploc,
         String spare) {
     
+    @CsvIgnore
     public static CIFLocationRecord POISON_PILL = new CIFLocationRecord(null, null, null, null, null, null, null, null, null, null, null, null);
     
     public boolean isPoisonPill() {

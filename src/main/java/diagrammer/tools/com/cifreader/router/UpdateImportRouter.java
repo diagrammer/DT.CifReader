@@ -55,7 +55,7 @@ public class UpdateImportRouter implements Runnable {
         this.reportCollector = reportCollector;
 
         // Used for parsing the file. Each bulider places a completed object on the queue for processing by other consumers.
-        CIFBuilder headerBuilder = new HeaderBuilder(this.headerQueue);
+        CIFBuilder headerBuilder = new HeaderBuilder(this.headerQueue, this.reportCollector);
         CIFBuilder locationBuilder = new LocationBuilder(this.locationQueue, this.reportCollector);
         CIFBuilder assBuilder = new AssociationBuilder();
         CIFBuilder scheduleBuilder = new UpdateScheduleBuilder(List.of(this.scheduleQueue, this.stationEventQueue), this.deleteScheduleQueue, this.reportCollector);

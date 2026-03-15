@@ -17,6 +17,7 @@ import java.util.logging.Logger;
 import diagrammer.tools.com.cifreader.cifrecord.CIFParser;
 import diagrammer.tools.com.cifreader.cifrecord.fileheader.FileHeaderParser;
 import diagrammer.tools.com.cifreader.cifrecord.fileheader.FileHeaderRecord;
+import diagrammer.tools.com.cifreader.reports.ImportReportCollector;
 
 /**
  *
@@ -27,13 +28,13 @@ public class HeaderBuilder implements CIFBuilder {
     private final Map<String, CIFParser> parsers;
     private final BlockingQueue<FileHeaderRecord> headerQueue;
     private final List<FileHeaderRecord> rejectedHeader;
+    private final ImportReportCollector collector;
     
-    private CIFBuilder nextBuilder;
-    
-    public HeaderBuilder(BlockingQueue<FileHeaderRecord> headerQueue) {
+    public HeaderBuilder(BlockingQueue<FileHeaderRecord> headerQueue, ImportReportCollector collector) {
         this.headerQueue = headerQueue;
         this.rejectedHeader = new ArrayList<>();
         this.parsers = new HashMap<>();
+        this.collector = collector;
         parsers.put("HD", new FileHeaderParser());
     }
     
@@ -48,6 +49,8 @@ public class HeaderBuilder implements CIFBuilder {
                 
                 try {
                     boolean recordOffer = headerQueue.offer(fhRec, 500, TimeUnit.MILLISECONDS);
+                    
+                    collector.setFileHeader(fhRec);
                     
                     if(!recordOffer) {
                         rejectedHeader.add(fhRec);

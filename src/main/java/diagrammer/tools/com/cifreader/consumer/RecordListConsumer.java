@@ -23,11 +23,11 @@ public class RecordListConsumer<T extends Record> implements Runnable {
 
     private final Serialiser<String> writer;
     private final BlockingQueue<List<T>> recordQueue;
-    private final String path;
+    private final Path path;
     private final Integer flushRate;
     private final T poisonPill;
 
-    public RecordListConsumer(Serialiser writer, BlockingQueue<List<T>> recordQueue, String path, Integer flushRate, T poisonPill) {
+    public RecordListConsumer(Serialiser writer, BlockingQueue<List<T>> recordQueue, Path path, Integer flushRate, T poisonPill) {
         this.writer = writer;
         this.recordQueue = recordQueue;
         this.path = path;
@@ -35,7 +35,7 @@ public class RecordListConsumer<T extends Record> implements Runnable {
         this.poisonPill = poisonPill;
     }
 
-    public RecordListConsumer(Serialiser writer, BlockingQueue<List<T>> recordQueue, String path) {
+    public RecordListConsumer(Serialiser writer, BlockingQueue<List<T>> recordQueue, Path path) {
         this(writer, recordQueue, path, 1000, null);
     }
 
@@ -46,7 +46,7 @@ public class RecordListConsumer<T extends Record> implements Runnable {
         Integer numberRecords = 0;
 
         try (var bufferedWriter = new BufferedWriter(Files.newBufferedWriter(
-                Path.of(path),
+                path,
                 StandardCharsets.UTF_8,
                 StandardOpenOption.CREATE,
                 StandardOpenOption.TRUNCATE_EXISTING),

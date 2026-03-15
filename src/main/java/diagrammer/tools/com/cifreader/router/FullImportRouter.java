@@ -52,7 +52,7 @@ public class FullImportRouter implements Runnable {
         this.collector = collector;
 
         // Used for parsing the file. Each bulider places a completed object on the queue for processing by other consumers.
-        CIFBuilder headerBuilder = new HeaderBuilder(this.headerQueue);
+        CIFBuilder headerBuilder = new HeaderBuilder(this.headerQueue, this.collector);
         CIFBuilder locationBuilder = new LocationBuilder(this.locationQueue, this.collector);
         CIFBuilder assBuilder = new AssociationBuilder();
         CIFBuilder scheduleBuilder = new ScheduleBuilder(List.of(this.scheduleQueue, this.stationEventQueue));
