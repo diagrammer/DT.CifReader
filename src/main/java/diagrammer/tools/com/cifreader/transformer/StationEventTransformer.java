@@ -65,7 +65,7 @@ public class StationEventTransformer implements Runnable {
                     // Stop everything!
                     System.getLogger(StationEventTransformer.class.getName()).log(System.Logger.Level.INFO, "{0} Poison pill. Flushing and finishing", Thread.currentThread().getName());
                     System.getLogger(StationEventTransformer.class.getName()).log(System.Logger.Level.INFO, "{0} Items left to process: {1} ", new Object[]{Thread.currentThread().getName(), scheduleQueue.size()});
-                    outputQueue.offer(List.of(ScheduleEventRecord.POISON_PILL));
+                    outputQueue.put(List.of(ScheduleEventRecord.POISON_PILL));
                     return;
                 }
 

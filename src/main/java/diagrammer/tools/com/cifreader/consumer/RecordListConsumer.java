@@ -55,7 +55,7 @@ public class RecordListConsumer<T extends Record> implements Runnable {
             while (true) {
                 List<T> records = recordQueue.take();
 
-                if (records.getFirst() == poisonPill) {
+                if (!records.isEmpty() && records.getFirst() == poisonPill) {
                     // Nothing more to do. Finish up and flush!
                     System.getLogger(RecordListConsumer.class.getName()).log(System.Logger.Level.INFO, "{0} Poison pill. Flushing and finishing", Thread.currentThread().getName());
                     System.getLogger(RecordListConsumer.class.getName()).log(System.Logger.Level.INFO, "{0} Items left to process: {1} ", new Object[]{Thread.currentThread().getName(), recordQueue.size()});

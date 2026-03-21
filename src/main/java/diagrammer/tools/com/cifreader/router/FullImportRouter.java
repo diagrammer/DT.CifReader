@@ -33,15 +33,15 @@ public class FullImportRouter implements Runnable {
     private final BlockingQueue<CIFLocationRecord> locationQueue;
     private final BlockingQueue<CIFBasicSchedule> scheduleQueue;
     private final BlockingQueue<CIFBasicSchedule> stationEventQueue;
-    
+
     private final ImportReportCollector collector;
 
     private final Map<String, CIFBuilder> parsers;
 
-    public FullImportRouter(BlockingQueue<CIFLine> stringQueue, 
-            BlockingQueue<FileHeaderRecord> headerQueue, 
-            BlockingQueue<CIFLocationRecord> locationQueue, 
-            BlockingQueue<CIFBasicSchedule> scheduleQueue, 
+    public FullImportRouter(BlockingQueue<CIFLine> stringQueue,
+            BlockingQueue<FileHeaderRecord> headerQueue,
+            BlockingQueue<CIFLocationRecord> locationQueue,
+            BlockingQueue<CIFBasicSchedule> scheduleQueue,
             BlockingQueue<CIFBasicSchedule> stationEventQueue,
             ImportReportCollector collector) {
         this.stringQueue = stringQueue;
@@ -82,7 +82,7 @@ public class FullImportRouter implements Runnable {
             parsers.put(recordType, endOfFileBuilder);
         });
     }
-    
+
     public FullImportRouter(FullImportQueues queues, ImportReportCollector collector) {
         this(queues.stringQueue(), queues.headerQueue(), queues.locationQueue(), queues.scheduleQueue(), queues.stationEventQueue(), collector);
     }
@@ -93,38 +93,41 @@ public class FullImportRouter implements Runnable {
         CIFLine currentLine;
         String currentRecordType;
 
-        Integer attempts = 0;
-        
         System.getLogger(FullImportRouter.class.getName()).log(System.Logger.Level.INFO, "{0} now running", Thread.currentThread().getName());
 
-        while (attempts < 3) {
+        while (true) {
             try {
-                currentLine = stringQueue.poll(500, TimeUnit.MILLISECONDS);
+                currentLine = stringQueue.take();
 
-                if (currentLine == null) {
-                    // Let's go around again!
-                    attempts++;
-                    System.getLogger(FullImportRouter.class.getName()).log(System.Logger.Level.WARNING, "{0} Failed to get a record, retrying", Thread.currentThread().getName());
-                } else {
-                    // Take the fist two characters of the line, which matches up to one of the parsers (e.g. LO, LI, BS etc)
-                    attempts = 0;
-                    currentRecordType = currentLine.line().substring(0, 2);
+                if (currentLine.isPoisonPill()) {
+                    // Stop the processing
+                    boolean headerPill = headerQueue.offer(FileHeaderRecord.POISON_PILL, 1, TimeUnit.SECONDS);
+                    boolean locationPill = locationQueue.offer(CIFLocationRecord.POISON_PILL, 1, TimeUnit.SECONDS);
+                    boolean schedulePill = scheduleQueue.offer(CIFBasicSchedule.POISON_PILL, 1, TimeUnit.SECONDS);
+                    boolean stationEventPill = stationEventQueue.offer(CIFBasicSchedule.POISON_PILL, 1, TimeUnit.SECONDS);
                     
-                    CIFBuilder builder = parsers.get(currentRecordType);
-                    
-                    if(builder == null) {
-                        System.getLogger(FullImportRouter.class.getName()).log(System.Logger.Level.WARNING, "Unknown record type {0} on line {1}", new Object[]{currentRecordType, currentLine.line()});
-                        continue;
-                    }
-                    
-                    builder.addLine(currentLine.line());
+                    System.getLogger(UpdateImportRouter.class.getName()).log(System.Logger.Level.WARNING,
+                            "{0} Poison pill results: \nheaderPill {1} \nlocationPill {2} \nschedulePill {3}\nstationEventPill {4} ",
+                            new Object[]{Thread.currentThread().getName(), headerPill, locationPill, schedulePill, stationEventPill});
+                    return;
                 }
+
+                // Take the fist two characters of the line, which matches up to one of the parsers (e.g. LO, LI, BS etc)
+                currentRecordType = currentLine.line().substring(0, 2);
+
+                CIFBuilder builder = parsers.get(currentRecordType);
+
+                if (builder == null) {
+                    System.getLogger(FullImportRouter.class.getName()).log(System.Logger.Level.WARNING, "Unknown record type {0} on line {1}", new Object[]{currentRecordType, currentLine.line()});
+                    continue;
+                }
+
+                builder.addLine(currentLine.line());
+
             } catch (InterruptedException ex) {
                 System.getLogger(FullImportRouter.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
                 Thread.currentThread().interrupt();
             }
         }
-        
-         System.getLogger(FullImportRouter.class.getName()).log(System.Logger.Level.INFO, "{0} finishing up (hit retry count)", Thread.currentThread().getName());
     }
 }

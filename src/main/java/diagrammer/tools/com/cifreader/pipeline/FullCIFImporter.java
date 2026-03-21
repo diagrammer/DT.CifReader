@@ -7,8 +7,9 @@ package diagrammer.tools.com.cifreader.pipeline;
 import diagrammer.tools.com.cifreader.ProducerConsumerConfig;
 import diagrammer.tools.com.cifreader.audit.ImportAuditRepository;
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
+import diagrammer.tools.com.cifreader.cifrecord.composites.ScheduleEventRecord;
 import diagrammer.tools.com.cifreader.cifrecord.fileheader.FileHeaderRecord;
-import diagrammer.tools.com.cifreader.cifrecord.location.LocationRecord;
+import diagrammer.tools.com.cifreader.cifrecord.location.CIFLocationRecord;
 import diagrammer.tools.com.cifreader.consumer.RecordConsumer;
 import diagrammer.tools.com.cifreader.consumer.RecordListConsumer;
 import diagrammer.tools.com.cifreader.producer.StringProducer;
@@ -52,10 +53,31 @@ public class FullCIFImporter extends AbstractImporter<FullImportQueues> {
         Runnable stationEventTransformer = new StationEventTransformer(queues.stationEventQueue(), queues.stationOutputEventQueue());
 
         // Consumers - end up writing to disk
-        Runnable headerConsumer = new RecordConsumer(new CSVSerialiser(), queues.headerQueue(), paths.headerPath(), 1000, FileHeaderRecord.POISON_PILL);
-        Runnable locationConsumer = new RecordConsumer(new CSVSerialiser(), queues.locationQueue(), paths.tiplocsPath(), 1000, LocationRecord.POISON_PILL);
-        Runnable scheduleConsumer = new RecordConsumer(new PostgreSQLScheduleCSVSerialiser(), queues.scheduleQueue(), paths.schedulePath(), 10000, CIFBasicSchedule.POISON_PILL);
-        Runnable stationEventConsumer = new RecordListConsumer(new CSVSerialiser(), queues.stationOutputEventQueue(), paths.stationEventPath(), 10000, CIFBasicSchedule.POISON_PILL);
+        Runnable headerConsumer = new RecordConsumer(new CSVSerialiser(), 
+                queues.headerQueue(), 
+                paths.headerPath(), 
+                1000, 
+                FileHeaderRecord.POISON_PILL);
+        
+        Runnable locationConsumer = new RecordConsumer(new CSVSerialiser(), 
+                queues.locationQueue(), 
+                paths.tiplocsPath(), 
+                1000, 
+                CIFLocationRecord.POISON_PILL);
+        
+        Runnable scheduleConsumer = new RecordConsumer(
+                new PostgreSQLScheduleCSVSerialiser(),
+                queues.scheduleQueue(), 
+                paths.schedulePath(), 
+                10000, 
+                CIFBasicSchedule.POISON_PILL);
+        
+        Runnable stationEventConsumer = new RecordListConsumer(
+                new CSVSerialiser(), 
+                queues.stationOutputEventQueue(), 
+                paths.stationEventPath(), 
+                10000, 
+                ScheduleEventRecord.POISON_PILL);
 
         return List.of(
                 new NamedTask("producer_" + pcc.threadSuffix(), stringProducer),

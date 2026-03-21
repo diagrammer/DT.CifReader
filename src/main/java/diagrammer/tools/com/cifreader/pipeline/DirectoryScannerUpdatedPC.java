@@ -9,7 +9,6 @@ import com.zaxxer.hikari.HikariDataSource;
 import diagrammer.tools.com.cifreader.CIFReaderConfig;
 import diagrammer.tools.com.cifreader.DTCifReaderMode;
 import diagrammer.tools.com.cifreader.ProducerConsumerConfig;
-import diagrammer.tools.com.cifreader.audit.HashAuditRegistry;
 import diagrammer.tools.com.cifreader.audit.ImportAuditRepository;
 import diagrammer.tools.com.cifreader.audit.PostgresAuditRepo;
 import java.io.File;
@@ -42,12 +41,11 @@ public class DirectoryScannerUpdatedPC {
 
         final DTCifReaderMode MODE = DTCifReaderMode.valueOf(CIFReaderConfig.get("dt.cifreader.run.mode"));
         final String TARGET_PATH = CIFReaderConfig.get("dt.cifreader.ciffile.target.path");
-        final String FULLFILE_PATH = TARGET_PATH + CIFReaderConfig.get("dt.cifreader.ciffile.full.path");
-        final String UPDATEFILE_PATH = TARGET_PATH + CIFReaderConfig.get("dt.cifreader.ciffile.update.path");
+        final Path UPDATEFILE_PATH = Path.of(TARGET_PATH, CIFReaderConfig.get("dt.cifreader.ciffile.update.path"));
         final int MAX_FILES = Integer.parseInt(CIFReaderConfig.get("dt.cifreader.maxfiles"));
 
         // Make sure the files actually exist!
-        File[] files = new File(UPDATEFILE_PATH).listFiles();
+        File[] files = new File(UPDATEFILE_PATH.toString()).listFiles();
 
         if (files == null) {
             System.getLogger(DirectoryScannerUpdatedPC.class.getName()).log(System.Logger.Level.INFO, "No files found on path {0}. Finsihing up.", UPDATEFILE_PATH);
@@ -57,7 +55,7 @@ public class DirectoryScannerUpdatedPC {
         // Get our list of paths        
         List<UpdateFile> updateFiles = Stream.
                 of(
-                        new File(UPDATEFILE_PATH).listFiles()
+                        new File(UPDATEFILE_PATH.toString()).listFiles()
                 ).
                 filter(
                         (file) -> file.isFile()
@@ -87,7 +85,7 @@ public class DirectoryScannerUpdatedPC {
         // Create a directory for each of these
         jobsToMake.forEach(updateFile -> {
             try {
-                Files.createDirectories(Path.of(UPDATEFILE_PATH, updateFile.fileName() + ".update"));
+                Files.createDirectories(Path.of(UPDATEFILE_PATH.toString(), updateFile.fileName() + ".update"));
             } catch (IOException e) {
                 throw new RuntimeException("Failed to create output directory for " + updateFile.fileName(), e);
             }
@@ -97,8 +95,8 @@ public class DirectoryScannerUpdatedPC {
                 stream().
                 map(
                         (updateFile) -> new ProducerConsumerConfig(
-                                Path.of(UPDATEFILE_PATH, updateFile.fileName()).toString(),
-                                Path.of(UPDATEFILE_PATH, updateFile.fileName() + ".update/").toString(),
+                                Path.of(UPDATEFILE_PATH.toString(), updateFile.fileName()).toString(),
+                                Path.of(UPDATEFILE_PATH.toString(), updateFile.fileName() + ".update/").toString(),
                                 MODE,
                                 updateFile.fileName(),
                                 updateFile.hash())

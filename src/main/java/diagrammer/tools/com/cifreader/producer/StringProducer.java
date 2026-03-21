@@ -4,7 +4,6 @@
  */
 package diagrammer.tools.com.cifreader.producer;
 
-import diagrammer.tools.com.cifreader.consumer.RecordConsumer;
 import java.io.IOException;
 import java.nio.charset.Charset;
 import java.nio.file.Files;
