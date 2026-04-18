@@ -46,13 +46,13 @@ public class UpdateImporter extends AbstractImporter<UpdateImportQueues> {
     }
 
     @Override
-    protected List<NamedTask> createTasks(UpdateImportQueues queues, ImportReportCollector reportCollector) {
+    protected List<NamedTask> createTasks(UpdateImportQueues queues, ImportReportCollector collector) {
         // Producer - reads in a full CIF file
         Runnable stringProducer = new StringProducer(pcc.inputPath(), queues.stringQueue());
 
         // Tranformers - consumes one queue and places objects on another queue
-        Runnable router = new UpdateImportRouter(queues, reportCollector);
-        Runnable stationEventTransformer = new StationEventTransformer(queues, reportCollector);
+        Runnable router = new UpdateImportRouter(queues, collector);
+        Runnable stationEventTransformer = new StationEventTransformer(queues, collector);
 
         // Consumers - end up writing to disk
         Runnable headerConsumer = new RecordConsumer<>(new CSVSerialiser(), 

@@ -4,8 +4,15 @@
  */
 package diagrammer.tools.com.cifreader.audit;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import diagrammer.tools.com.cifreader.cifbuilder.UpdateFileStatus;
 import diagrammer.tools.com.cifreader.reports.ImportReport;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.sql.Date;
+import java.sql.Time;
+import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -20,12 +27,23 @@ import org.springframework.jdbc.core.JdbcTemplate;
  */
 public class PostgresAuditRepo implements ImportAuditRepository {
 
-    private final JdbcTemplate jdbcTemplate;
+    private final JdbcTemplate jdbc;
     private final Set<String> hashes;
 
     public PostgresAuditRepo(JdbcTemplate jdbc) {
-        this.jdbcTemplate = jdbc;
+        this.jdbc = jdbc;
         this.hashes = initialise();
+    }
+
+    private static final DateTimeFormatter CIF_DATE = DateTimeFormatter.ofPattern("ddMMyy");
+    private static final DateTimeFormatter CIF_TIME = DateTimeFormatter.ofPattern("HHmm");
+
+    private LocalDate parseCifDate(String value) {
+        return LocalDate.parse(value, CIF_DATE);
+    }
+
+    private LocalTime parseCifTime(String value) {
+        return LocalTime.parse(value, CIF_TIME);
     }
 
     @Override
@@ -43,8 +61,8 @@ public class PostgresAuditRepo implements ImportAuditRepository {
             DateTimeFormatter cifTimeFormatter = DateTimeFormatter.ofPattern("HHmm");
             LocalTime normalisedExtractTime = LocalTime.parse(report.fileHeaderRecord().EXTRACT_TIME(), cifTimeFormatter);
 
-            int rows = jdbcTemplate.update("""
-                insert into import_audit (
+            int rows = jdbc.update("""
+                insert into cif_import.import_audit (
                     filename,
                     file_hash,
                     update_ind,
@@ -60,7 +78,7 @@ public class PostgresAuditRepo implements ImportAuditRepository {
                     status,
                     report_json
                 )
-                values (?, ?, ?, now(), ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS update_file_status), CAST (? AS jsonb))
+                values (?, ?, ?, now(), ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS cif_import.update_file_status), CAST (? AS jsonb))
                 on conflict (file_hash) do nothing
                 """,
                     report.filename(),
@@ -96,10 +114,10 @@ public class PostgresAuditRepo implements ImportAuditRepository {
 
     @Override
     public List<ImportAuditRecord> recentImports(int limit) {
-        return jdbcTemplate.query(
+        return jdbc.query(
                 """
         SELECT *
-        FROM import_audit
+        FROM cif_import.import_audit
         ORDER BY imported_at DESC
         LIMIT ?
         """,
@@ -119,14 +137,64 @@ public class PostgresAuditRepo implements ImportAuditRepository {
     }
 
     private Set<String> initialise() {
-        HashSet<String> hashesFromDb = new HashSet<>(jdbcTemplate.query(
+        HashSet<String> hashesFromDb = new HashSet<>(jdbc.query(
                 """
         SELECT file_hash
-        FROM import_audit
+        FROM cif_import.import_audit
         """,
                 (rs, rowNum) -> rs.getString("file_hash")
         ));
 
         return hashesFromDb;
+    }
+
+    @Override
+    public void recordImportReport(ImportAuditRecord record) {
+        ObjectMapper mapper = new ObjectMapper();
+
+        try {
+            JsonNode root = mapper.readTree(record.reportJson());
+            JsonNode header = root.path("fileHeaderRecord");
+
+            String sql = """
+                INSERT INTO cif_import.import_audit (
+                    filename,
+                    file_hash,
+                    update_ind,
+                    imported_at,
+                    station_events,
+                    new_locations,
+                    amended_locations,
+                    deleted_locations,
+                    last_file_reference,
+                    current_file_reference,
+                    extract_date,
+                    extract_time,
+                    status,
+                    report_json
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::cif_import.update_file_status, ?::jsonb)
+                """;
+
+            jdbc.update(
+                    sql,
+                    record.filename(),
+                    record.fileHash(),
+                    header.path("UPDATE_IND").asText(),
+                    Timestamp.from(record.importedAt()),
+                    record.stationEvents(),
+                    record.newLocations(),
+                    record.amendedLocations(),
+                    record.deletedLocations(),
+                    header.path("LAST_FILE_REF").asText(),
+                    header.path("CURRENT_FILE_REF").asText(),
+                    Date.valueOf(parseCifDate(header.path("EXTRACT_DATE").asText())),
+                    Time.valueOf(parseCifTime(header.path("EXTRACT_TIME").asText())),
+                    "PARSED",
+                    record.reportJson()
+            );
+        } catch (IOException ex) {
+            throw new UncheckedIOException("Failed to parse reportJson for " + record.filename(), ex);
+        }
     }
 }

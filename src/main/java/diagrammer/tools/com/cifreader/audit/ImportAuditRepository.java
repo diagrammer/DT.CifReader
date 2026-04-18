@@ -16,5 +16,7 @@ public interface ImportAuditRepository {
     
     public void recordSuccessfulImport(ImportReport report);
     
+    public void recordImportReport(ImportAuditRecord report);
+    
     public List<ImportAuditRecord> recentImports(int numberRecords);
 }

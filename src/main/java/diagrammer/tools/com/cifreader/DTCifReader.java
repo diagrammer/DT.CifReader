@@ -10,8 +10,10 @@ import diagrammer.tools.com.cifreader.audit.PostgresAuditRepo;
 import diagrammer.tools.com.cifreader.pipeline.DirectoryScannerUpdatedPC;
 import diagrammer.tools.com.cifreader.pipeline.FileHash;
 import diagrammer.tools.com.cifreader.pipeline.FullCIFImporter;
+import diagrammer.tools.com.cifreader.pipeline.RebuildAuditsTask;
 import diagrammer.tools.com.cifreader.pipeline.UpdateImporter;
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -84,6 +86,14 @@ public class DTCifReader {
                     System.getLogger(DTCifReader.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
                     Thread.currentThread().interrupt();
                 }
+            }
+            case ("REBUILD_AUDIT") -> {
+                RebuildAuditsTask rat = new RebuildAuditsTask();
+            try {
+                rat.rebuildAuditFromReports();
+            } catch (IOException ex) {
+                System.getLogger(DTCifReader.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            }
             }
         }
 
