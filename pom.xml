@@ -54,7 +54,7 @@
         </dependency>
         <dependency>
             <groupId>diagrammer.tools.com</groupId>
-            <artifactId>DT.Reader</artifactId>
+            <artifactId>DT.Core</artifactId>
         </dependency>
         
         <dependency>
