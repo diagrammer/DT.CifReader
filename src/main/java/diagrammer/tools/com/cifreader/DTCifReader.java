@@ -7,6 +7,7 @@ import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import diagrammer.tools.com.cifreader.audit.ImportAuditRepository;
 import diagrammer.tools.com.cifreader.audit.PostgresAuditRepo;
+import diagrammer.tools.com.cifreader.pipeline.DirectoryScannerUpdatedReadHDPC;
 import diagrammer.tools.com.cifreader.pipeline.DirectoryScannerUpdatedPC;
 import diagrammer.tools.com.cifreader.pipeline.FileHash;
 import diagrammer.tools.com.cifreader.pipeline.FullCIFImporter;
@@ -68,11 +69,11 @@ public class DTCifReader {
             }
 
             case ("UPDATE") -> {
-                DirectoryScannerUpdatedPC directoryScanner = new DirectoryScannerUpdatedPC();
+                DirectoryScannerUpdatedReadHDPC directoryScanner = new DirectoryScannerUpdatedReadHDPC();
 
                 List<UpdateImporter> jobs = directoryScanner.run();
 
-                ExecutorService es = Executors.newFixedThreadPool(1);
+                ExecutorService es = Executors.newFixedThreadPool(2);
 
                 for (Runnable pc : jobs) {
                     es.submit(pc);
@@ -95,6 +96,12 @@ public class DTCifReader {
                 System.getLogger(DTCifReader.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
             }
             }
+            case ("TEST") -> {
+                DirectoryScannerUpdatedReadHDPC newPC = new DirectoryScannerUpdatedReadHDPC();
+                
+                newPC.run();
+            }
+
         }
 
 // Full Import

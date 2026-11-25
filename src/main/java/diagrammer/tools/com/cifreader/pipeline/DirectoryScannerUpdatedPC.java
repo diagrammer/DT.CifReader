@@ -24,6 +24,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  *
  * @author supershaun
  */
+@Deprecated
 public class DirectoryScannerUpdatedPC {
 
     public List<UpdateImporter> run() {

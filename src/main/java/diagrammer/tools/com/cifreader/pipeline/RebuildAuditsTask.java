@@ -27,7 +27,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 public class RebuildAuditsTask {
 
     final String TARGET_PATH = CIFReaderConfig.get("dt.cifreader.ciffile.target.path");
-    final Path UPDATEFILE_PATH = Path.of(TARGET_PATH, CIFReaderConfig.get("dt.cifreader.ciffile.update.path"));
+    final Path UPDATEFILE_PATH = Path.of(TARGET_PATH, CIFReaderConfig.get("dt.cifreader.ciffile.update.path.input"));
 
     public void rebuildAuditFromReports() throws IOException {
         // Set up database config

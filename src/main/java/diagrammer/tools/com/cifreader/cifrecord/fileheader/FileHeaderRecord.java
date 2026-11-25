@@ -6,6 +6,7 @@ package diagrammer.tools.com.cifreader.cifrecord.fileheader;
 
 import com.fasterxml.jackson.annotation.JsonAutoDetect;
 import com.opencsv.bean.CsvIgnore;
+import java.time.LocalDate;
 
 /**
  *
@@ -35,5 +36,12 @@ public record FileHeaderRecord(
     public boolean isPoisonPill() {
         return this == POISON_PILL;
     }
-
+    
+    public LocalDate getExtractDateAsLocalDate() {
+        Integer day = Integer.valueOf(EXTRACT_DATE.substring(0,2));
+        Integer month = Integer.valueOf(EXTRACT_DATE.substring(2,4));
+        Integer year = Integer.valueOf(EXTRACT_DATE.substring(4,6)) + 2000;
+        
+        return LocalDate.of(year, month, day);
+    }
 }
