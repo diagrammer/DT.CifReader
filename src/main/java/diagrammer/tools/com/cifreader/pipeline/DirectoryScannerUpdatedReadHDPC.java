@@ -20,6 +20,7 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -35,7 +36,7 @@ public class DirectoryScannerUpdatedReadHDPC {
     public DirectoryScannerUpdatedReadHDPC() {
         this.hdParser = new FileHeaderParser();
     }
-    
+
     public List<UpdateImporter> run() {
 
         // Set up database config
@@ -79,8 +80,12 @@ public class DirectoryScannerUpdatedReadHDPC {
                 ).
                 collect(
                         Collectors.toMap(
-                                (hdFileRecord) -> hdFileRecord.hdRecord().getExtractDateAsLocalDate(), 
-                                (hdFileRecord) -> new UpdateFile(hdFileRecord.file().getName(), hdFileRecord.file().toPath(), FileHash.sha256(hdFileRecord.file().toPath())))
+                                (hdFileRecord) -> hdFileRecord.hdRecord().getExtractDateAsLocalDate(),
+                                (hdFileRecord) -> new UpdateFile(hdFileRecord.file().getName(), hdFileRecord.file().toPath(), FileHash.sha256(hdFileRecord.file().toPath())),
+                                (existing, replacement) -> {
+                                    throw new IllegalStateException("Duplicate extract date");
+                                },
+                                TreeMap::new)
                 );
 
         // Check for hashes in DB
@@ -93,7 +98,7 @@ public class DirectoryScannerUpdatedReadHDPC {
                 toList();
 
         // Create a directory for each of these
-        jobsToMake.forEach(updateFile -> {            
+        jobsToMake.forEach(updateFile -> {
             try {
                 Files.createDirectories(Path.of(UPDATEFILE_OUTPUT_PATH.toString(), updateFile.fileName() + ".update"));
             } catch (IOException e) {
@@ -121,13 +126,14 @@ public class DirectoryScannerUpdatedReadHDPC {
 
     private FileHeaderRecordWithFile readHDLine(File filePath) {
 
+        String header = "";
+
         try (BufferedReader reader = Files.newBufferedReader(filePath.toPath())) {
-            String header = reader.readLine();
-            return new FileHeaderRecordWithFile(hdParser.parse(header), filePath);
+            header = reader.readLine();
         } catch (IOException ex) {
             System.getLogger(DirectoryScannerUpdatedReadHDPC.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
         }
 
-        return null;
+        return new FileHeaderRecordWithFile(hdParser.parse(header), filePath);
     }
 }
