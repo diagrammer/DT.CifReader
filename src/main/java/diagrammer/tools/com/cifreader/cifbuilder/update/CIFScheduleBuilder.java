@@ -5,7 +5,7 @@
 package diagrammer.tools.com.cifreader.cifbuilder.update;
 
 import diagrammer.tools.com.cifreader.cifbuilder.CIFBuilder;
-import diagrammer.tools.com.cifreader.cifbuilder.ScheduleBuilder;
+import diagrammer.tools.com.cifreader.cifbuilder.DeprecatedScheduleBuilder;
 import diagrammer.tools.com.cifreader.cifrecord.CIFParser;
 import diagrammer.tools.com.cifreader.cifrecord.cer.ChangeEnRouteParser;
 import diagrammer.tools.com.cifreader.cifrecord.cer.ChangeEnRouteRecord;
@@ -39,7 +39,7 @@ import java.util.logging.Logger;
  *
  * @author supershaun
  */
-public class UpdateScheduleBuilder implements CIFBuilder {
+public class CIFScheduleBuilder implements CIFBuilder {
 
     private final List<BlockingQueue<CIFBasicSchedule>> scheduleQueues;
     private final BlockingQueue<CIFBasicSchedule> deletedSchedules;
@@ -66,7 +66,7 @@ public class UpdateScheduleBuilder implements CIFBuilder {
     private int schedulesPublishedCount = 0;
     private int rejectedScheduleCount = 0;
 
-    public UpdateScheduleBuilder(List<BlockingQueue<CIFBasicSchedule>> scheduleQueues, BlockingQueue<CIFBasicSchedule> deletedSchedules, ImportReportCollector reportCollector) {
+    public CIFScheduleBuilder(List<BlockingQueue<CIFBasicSchedule>> scheduleQueues, BlockingQueue<CIFBasicSchedule> deletedSchedules, ImportReportCollector reportCollector) {
         this.scheduleQueues = scheduleQueues;
         this.deletedSchedules = deletedSchedules;
         this.parsers = new HashMap<>();
@@ -92,7 +92,7 @@ public class UpdateScheduleBuilder implements CIFBuilder {
         rejectedSchedules.put(this.deletedSchedules, new ArrayList<>());
     }
 
-    public UpdateScheduleBuilder(List<BlockingQueue<CIFBasicSchedule>> scheduleQueues, BlockingQueue<CIFBasicSchedule> deletedSchedules) {
+    public CIFScheduleBuilder(List<BlockingQueue<CIFBasicSchedule>> scheduleQueues, BlockingQueue<CIFBasicSchedule> deletedSchedules) {
         this(scheduleQueues, deletedSchedules, new ImportReportCollector("", ""));
     }
 
@@ -235,7 +235,7 @@ public class UpdateScheduleBuilder implements CIFBuilder {
                     reportCollector.recordScheduleSeen(currentSchedule);
                 }
             } catch (InterruptedException ex) {
-                Logger.getLogger(ScheduleBuilder.class.getName()).log(Level.SEVERE, null, ex);
+                Logger.getLogger(DeprecatedScheduleBuilder.class.getName()).log(Level.SEVERE, null, ex);
                 Thread.currentThread().interrupt();
             }
         }
@@ -253,7 +253,7 @@ public class UpdateScheduleBuilder implements CIFBuilder {
                 reportCollector.recordScheduleSeen(currentSchedule);
             }
         } catch (InterruptedException ex) {
-            Logger.getLogger(ScheduleBuilder.class.getName()).log(Level.SEVERE, null, ex);
+            Logger.getLogger(DeprecatedScheduleBuilder.class.getName()).log(Level.SEVERE, null, ex);
             Thread.currentThread().interrupt();
         }
     }

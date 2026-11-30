@@ -16,7 +16,7 @@ import java.util.concurrent.BlockingQueue;
  *
  * @author supershaun
  */
-public record UpdateImportQueues(
+public record CIFImportQueues(
         BlockingQueue<CIFLine> stringQueue,
         BlockingQueue<FileHeaderRecord> headerQueue,
         BlockingQueue<CIFLocationRecord> locationQueue,

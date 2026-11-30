@@ -6,41 +6,34 @@ package diagrammer.tools.com.cifreader.pipeline;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.zaxxer.hikari.HikariConfig;
-import com.zaxxer.hikari.HikariDataSource;
 import diagrammer.tools.com.cifreader.CIFReaderConfig;
 import diagrammer.tools.com.cifreader.audit.ImportAuditRecord;
-import diagrammer.tools.com.cifreader.audit.ImportAuditRepository;
-import diagrammer.tools.com.cifreader.audit.PostgresAuditRepo;
+import diagrammer.tools.com.cifreader.audit.CifRepository;
+import diagrammer.tools.com.cifreader.modes.RunningMode;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.stream.Stream;
-import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- *
+ * Reads the audit.json files and adds them back into the database
  * @author supershaun
  */
-public class RebuildAuditsTask {
+public class RebuildAuditsMode implements RunningMode {
 
-    final String TARGET_PATH = CIFReaderConfig.get("dt.cifreader.ciffile.target.path");
+    final String TARGET_PATH = CIFReaderConfig.getRequiredEnv("DT_CIF_ROOT");
     final Path UPDATEFILE_PATH = Path.of(TARGET_PATH, CIFReaderConfig.get("dt.cifreader.ciffile.update.path.input"));
+    
+    private final CifRepository repo;
 
-    public void rebuildAuditFromReports() throws IOException {
-        // Set up database config
-        HikariConfig config = new HikariConfig();
+    public RebuildAuditsMode(CifRepository repo) {
+        this.repo = repo;
+    }
 
-        config.setJdbcUrl(CIFReaderConfig.get("datasource.url"));
-        config.setUsername(CIFReaderConfig.get("datasource.user"));
-        config.setPassword(CIFReaderConfig.get("datasource.password"));
-
-        HikariDataSource ds = new HikariDataSource(config);
-        JdbcTemplate jdbcTemplate = new JdbcTemplate(ds);
-        ImportAuditRepository repo = new PostgresAuditRepo(jdbcTemplate);
-        
+    @Override
+    public void run() {        
         ObjectMapper mapper = new ObjectMapper();
 
         try (Stream<Path> paths = Files.list(UPDATEFILE_PATH)) {
@@ -51,6 +44,8 @@ public class RebuildAuditsTask {
                     .filter(path -> Files.exists(path) && Files.isRegularFile(path))
                     .map(path -> toImportAuditRecord(path, mapper))
                     .forEach(repo::recordImportReport);
+        } catch (IOException ex) {
+            System.getLogger(RebuildAuditsMode.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
         }
     }
 

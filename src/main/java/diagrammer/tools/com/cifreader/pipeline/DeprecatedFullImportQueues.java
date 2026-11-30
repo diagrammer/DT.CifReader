@@ -16,7 +16,8 @@ import java.util.concurrent.BlockingQueue;
  *
  * @author supershaun
  */
-public record FullImportQueues(
+@Deprecated
+public record DeprecatedFullImportQueues(
         BlockingQueue<CIFLine> stringQueue,
         BlockingQueue<FileHeaderRecord> headerQueue,
         BlockingQueue<CIFLocationRecord> locationQueue,

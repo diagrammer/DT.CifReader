@@ -18,6 +18,7 @@ import diagrammer.tools.com.cifreader.cifrecord.scheduleintermediate.ScheduleLoc
 import diagrammer.tools.com.cifreader.cifrecord.scheduleorigin.ScheduleLocationOriginParser;
 import diagrammer.tools.com.cifreader.cifrecord.scheduleorigin.ScheduleLocationOriginRecord;
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
+import diagrammer.tools.com.cifreader.reports.ImportReportCollector;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -36,7 +37,8 @@ import java.util.logging.Logger;
  *
  * @author supershaun
  */
-public class ScheduleBuilder implements CIFBuilder {
+@Deprecated
+public class DeprecatedScheduleBuilder implements CIFBuilder {
 
     private final List<BlockingQueue<CIFBasicSchedule>> scheduleQueues;
 
@@ -53,10 +55,13 @@ public class ScheduleBuilder implements CIFBuilder {
 
     private Map<BlockingQueue<CIFBasicSchedule>, List<CIFBasicSchedule>> rejectedSchedules;
     private CIFBasicSchedule currentSchedule;
+    
+    private ImportReportCollector reportCollector;
 
     private int schedulesPublished = 0;
 
-    public ScheduleBuilder(List<BlockingQueue<CIFBasicSchedule>> scheduleQueues) {
+    public DeprecatedScheduleBuilder(List<BlockingQueue<CIFBasicSchedule>> scheduleQueues, ImportReportCollector collector) {
+        this.reportCollector = collector;
         this.scheduleQueues = scheduleQueues;
         this.parsers = new HashMap<>();
         this.intermediateLocs = new ArrayList<>();
@@ -146,9 +151,10 @@ public class ScheduleBuilder implements CIFBuilder {
                 } else {
                     // Schedule was published!
                     schedulesPublished++;
+                    reportCollector.recordScheduleSeen(currentSchedule);
                 }
             } catch (InterruptedException ex) {
-                Logger.getLogger(ScheduleBuilder.class.getName()).log(Level.SEVERE, null, ex);
+                Logger.getLogger(DeprecatedScheduleBuilder.class.getName()).log(Level.SEVERE, null, ex);
             }
 
         }

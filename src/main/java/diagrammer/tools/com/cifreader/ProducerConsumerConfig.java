@@ -11,7 +11,7 @@ import java.nio.file.Path;
  *
  * @author supershaun
  */
-public record ProducerConsumerConfig(String inputPath, String outputPath, DTCifReaderMode mode, String threadSuffix, String fileHash) {
+public record ProducerConsumerConfig(String inputPath, String outputPath, CifFileType mode, String threadSuffix, String fileHash) {
     public OutputPaths createOutputPaths() {        
         return new OutputPaths(Path.of(outputPath(), CIFReaderConfig.get("output.header.csv")), 
                 Path.of(outputPath(), CIFReaderConfig.get("output.location.csv")), 

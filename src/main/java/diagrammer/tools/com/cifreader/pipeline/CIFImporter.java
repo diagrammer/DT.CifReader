@@ -5,7 +5,7 @@
 package diagrammer.tools.com.cifreader.pipeline;
 
 import diagrammer.tools.com.cifreader.ProducerConsumerConfig;
-import diagrammer.tools.com.cifreader.audit.ImportAuditRepository;
+import diagrammer.tools.com.cifreader.audit.CifRepository;
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
 import diagrammer.tools.com.cifreader.cifrecord.composites.ScheduleEventRecord;
 import diagrammer.tools.com.cifreader.cifrecord.fileheader.FileHeaderRecord;
@@ -14,7 +14,7 @@ import diagrammer.tools.com.cifreader.consumer.RecordConsumer;
 import diagrammer.tools.com.cifreader.consumer.RecordListConsumer;
 import diagrammer.tools.com.cifreader.producer.StringProducer;
 import diagrammer.tools.com.cifreader.reports.ImportReportCollector;
-import diagrammer.tools.com.cifreader.router.UpdateImportRouter;
+import diagrammer.tools.com.cifreader.router.CIFImportRouter;
 import diagrammer.tools.com.cifreader.serialisers.CSVSerialiser;
 import diagrammer.tools.com.cifreader.serialisers.PostgreSQLDeleteScheduleSerialiser;
 import diagrammer.tools.com.cifreader.serialisers.PostgreSQLScheduleCSVSerialiser;
@@ -26,15 +26,15 @@ import java.util.concurrent.ArrayBlockingQueue;
  *
  * @author supershaun
  */
-public class UpdateImporter extends AbstractImporter<UpdateImportQueues> {
+public class CIFImporter extends AbstractImporter<CIFImportQueues> {
 
-    public UpdateImporter(ProducerConsumerConfig pcc, ImportAuditRepository repo) {
+    public CIFImporter(ProducerConsumerConfig pcc, CifRepository repo) {
         super(pcc, repo);
     }
 
     @Override
-    protected UpdateImportQueues createQueues() {
-        return new UpdateImportQueues(
+    protected CIFImportQueues createQueues() {
+        return new CIFImportQueues(
                 new ArrayBlockingQueue<>(1000),
                 new ArrayBlockingQueue<>(1),
                 new ArrayBlockingQueue<>(1000),
@@ -46,12 +46,12 @@ public class UpdateImporter extends AbstractImporter<UpdateImportQueues> {
     }
 
     @Override
-    protected List<NamedTask> createTasks(UpdateImportQueues queues, ImportReportCollector collector) {
+    protected List<NamedTask> createTasks(CIFImportQueues queues, ImportReportCollector collector) {
         // Producer - reads in a full CIF file
         Runnable stringProducer = new StringProducer(pcc.inputPath(), queues.stringQueue());
 
         // Tranformers - consumes one queue and places objects on another queue
-        Runnable router = new UpdateImportRouter(queues, collector);
+        Runnable router = new CIFImportRouter(queues, collector);
         Runnable stationEventTransformer = new StationEventTransformer(queues, collector);
 
         // Consumers - end up writing to disk

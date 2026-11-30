@@ -6,33 +6,39 @@ package diagrammer.tools.com.cifreader.audit;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import diagrammer.tools.com.cifreader.cifbuilder.UpdateFileStatus;
 import diagrammer.tools.com.cifreader.reports.ImportReport;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.sql.Date;
+import java.sql.SQLException;
 import java.sql.Time;
 import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
  *
  * @author supershaun
  */
-public class PostgresAuditRepo implements ImportAuditRepository {
+public class CifRepository {
 
     private final JdbcTemplate jdbc;
-    private final Set<String> hashes;
 
-    public PostgresAuditRepo(JdbcTemplate jdbc) {
+    private static final String INSERT_AUDIT_SQL = """
+        SELECT app.cif_import_insert_audit(
+            CAST(? AS text), CAST(? AS text), CAST(? AS text),
+            CAST(? AS timestamptz),
+            CAST(? AS bigint), CAST(? AS bigint), CAST(? AS bigint), CAST(? AS bigint),
+            CAST(? AS text), CAST(? AS text), CAST(? AS date), CAST(? AS time),
+            CAST(? AS jsonb), CAST(? AS boolean)
+        )
+        """;
+
+    public CifRepository(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
-        this.hashes = initialise();
     }
 
     private static final DateTimeFormatter CIF_DATE = DateTimeFormatter.ofPattern("ddMMyy");
@@ -46,12 +52,16 @@ public class PostgresAuditRepo implements ImportAuditRepository {
         return LocalTime.parse(value, CIF_TIME);
     }
 
-    @Override
     public boolean hashExists(String hash) {
-        return hashes.contains(hash);
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT app.cif_import_hash_exists(CAST(? AS text))",
+                Boolean.class, hash));
     }
 
-    @Override
+    public void clean() throws SQLException {
+        jdbc.execute("SELECT app.cif_clean()");
+    }
+
     public void recordSuccessfulImport(ImportReport report) {
         // Clean up dates and times for Postgres
         try {
@@ -61,29 +71,11 @@ public class PostgresAuditRepo implements ImportAuditRepository {
             DateTimeFormatter cifTimeFormatter = DateTimeFormatter.ofPattern("HHmm");
             LocalTime normalisedExtractTime = LocalTime.parse(report.fileHeaderRecord().EXTRACT_TIME(), cifTimeFormatter);
 
-            int rows = jdbc.update("""
-                insert into cif_import.import_audit (
-                    filename,
-                    file_hash,
-                    update_ind,
-                    imported_at,
-                    station_events,
-                    new_locations,
-                    amended_locations,
-                    deleted_locations,
-                    last_file_reference,
-                    current_file_reference,
-                    extract_date,
-                    extract_time,
-                    status,
-                    report_json
-                )
-                values (?, ?, ?, now(), ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS cif_import.update_file_status), CAST (? AS jsonb))
-                on conflict (file_hash) do nothing
-                """,
+            Integer rows = jdbc.queryForObject(INSERT_AUDIT_SQL, Integer.class,
                     report.filename(),
                     report.hash(),
                     report.fileHeaderRecord().UPDATE_IND(),
+                    null, // Use database current time
                     report.numberStationEvents(),
                     report.newLocations(),
                     report.amendedLocations(),
@@ -92,17 +84,16 @@ public class PostgresAuditRepo implements ImportAuditRepository {
                     report.fileHeaderRecord().CURRENT_FILE_REF(),
                     normalisedExtractDate,
                     normalisedExtractTime,
-                    UpdateFileStatus.PARSED.name(),
-                    report.toJson()
+                    report.toJson(),
+                    true // Ignore duplicate hash; handled below
             );
 
-            if (rows == 0) {
+            if (rows == null || rows == 0) {
                 throw new IllegalStateException(
                         "Duplicate import attempt for file: " + report.filename()
                 );
             } else {
-                System.getLogger(PostgresAuditRepo.class.getName()).log(System.Logger.Level.INFO, "Logged report into database. Hash: {0}.", report.hash());
-                hashes.add(report.hash());
+                System.getLogger(CifRepository.class.getName()).log(System.Logger.Level.INFO, "Logged report into database. Hash: {0}.", report.hash());
             }
 
         } catch (org.springframework.dao.DataAccessException e) {
@@ -112,14 +103,11 @@ public class PostgresAuditRepo implements ImportAuditRepository {
         }
     }
 
-    @Override
     public List<ImportAuditRecord> recentImports(int limit) {
         return jdbc.query(
                 """
-        SELECT *
-        FROM cif_import.import_audit
+        SELECT * FROM app.cif_import_recent_imports(CAST(? AS integer))
         ORDER BY imported_at DESC
-        LIMIT ?
         """,
                 (rs, rowNum) -> new ImportAuditRecord(
                         rs.getLong("audit_id"),
@@ -136,19 +124,6 @@ public class PostgresAuditRepo implements ImportAuditRepository {
         );
     }
 
-    private Set<String> initialise() {
-        HashSet<String> hashesFromDb = new HashSet<>(jdbc.query(
-                """
-        SELECT file_hash
-        FROM cif_import.import_audit
-        """,
-                (rs, rowNum) -> rs.getString("file_hash")
-        ));
-
-        return hashesFromDb;
-    }
-
-    @Override
     public void recordImportReport(ImportAuditRecord record) {
         ObjectMapper mapper = new ObjectMapper();
 
@@ -156,28 +131,7 @@ public class PostgresAuditRepo implements ImportAuditRepository {
             JsonNode root = mapper.readTree(record.reportJson());
             JsonNode header = root.path("fileHeaderRecord");
 
-            String sql = """
-                INSERT INTO cif_import.import_audit (
-                    filename,
-                    file_hash,
-                    update_ind,
-                    imported_at,
-                    station_events,
-                    new_locations,
-                    amended_locations,
-                    deleted_locations,
-                    last_file_reference,
-                    current_file_reference,
-                    extract_date,
-                    extract_time,
-                    status,
-                    report_json
-                )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::cif_import.update_file_status, ?::jsonb)
-                """;
-
-            jdbc.update(
-                    sql,
+            jdbc.queryForObject(INSERT_AUDIT_SQL, Integer.class,
                     record.filename(),
                     record.fileHash(),
                     header.path("UPDATE_IND").asText(),
@@ -190,8 +144,8 @@ public class PostgresAuditRepo implements ImportAuditRepository {
                     header.path("CURRENT_FILE_REF").asText(),
                     Date.valueOf(parseCifDate(header.path("EXTRACT_DATE").asText())),
                     Time.valueOf(parseCifTime(header.path("EXTRACT_TIME").asText())),
-                    "PARSED",
-                    record.reportJson()
+                    record.reportJson(),
+                    false // Preserve duplicate-key error
             );
         } catch (IOException ex) {
             throw new UncheckedIOException("Failed to parse reportJson for " + record.filename(), ex);

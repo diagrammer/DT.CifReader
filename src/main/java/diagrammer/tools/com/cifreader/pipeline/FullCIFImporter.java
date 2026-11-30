@@ -5,7 +5,7 @@
 package diagrammer.tools.com.cifreader.pipeline;
 
 import diagrammer.tools.com.cifreader.ProducerConsumerConfig;
-import diagrammer.tools.com.cifreader.audit.ImportAuditRepository;
+import diagrammer.tools.com.cifreader.audit.CifRepository;
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
 import diagrammer.tools.com.cifreader.cifrecord.composites.ScheduleEventRecord;
 import diagrammer.tools.com.cifreader.cifrecord.fileheader.FileHeaderRecord;
@@ -14,7 +14,7 @@ import diagrammer.tools.com.cifreader.consumer.RecordConsumer;
 import diagrammer.tools.com.cifreader.consumer.RecordListConsumer;
 import diagrammer.tools.com.cifreader.producer.StringProducer;
 import diagrammer.tools.com.cifreader.reports.ImportReportCollector;
-import diagrammer.tools.com.cifreader.router.FullImportRouter;
+import diagrammer.tools.com.cifreader.router.DeprecatedFullImportRouter;
 import diagrammer.tools.com.cifreader.serialisers.CSVSerialiser;
 import diagrammer.tools.com.cifreader.serialisers.PostgreSQLScheduleCSVSerialiser;
 import diagrammer.tools.com.cifreader.transformer.StationEventTransformer;
@@ -25,15 +25,15 @@ import java.util.concurrent.ArrayBlockingQueue;
  *
  * @author supershaun
  */
-public class FullCIFImporter extends AbstractImporter<FullImportQueues> {
+public class FullCIFImporter extends AbstractImporter<DeprecatedFullImportQueues> {
 
-    public FullCIFImporter(ProducerConsumerConfig pcc, ImportAuditRepository repo) {
+    public FullCIFImporter(ProducerConsumerConfig pcc, CifRepository repo) {
         super(pcc, repo);
     }
 
     @Override
-    protected FullImportQueues createQueues() {
-        return new FullImportQueues(
+    protected DeprecatedFullImportQueues createQueues() {
+        return new DeprecatedFullImportQueues(
                 new ArrayBlockingQueue<>(1000),
                 new ArrayBlockingQueue<>(1),
                 new ArrayBlockingQueue<>(1000),
@@ -44,12 +44,12 @@ public class FullCIFImporter extends AbstractImporter<FullImportQueues> {
     }
 
     @Override
-    protected List<NamedTask> createTasks(FullImportQueues queues, ImportReportCollector reportCollector) {
+    protected List<NamedTask> createTasks(DeprecatedFullImportQueues queues, ImportReportCollector reportCollector) {
        // Producer - reads in a full CIF file
         Runnable stringProducer = new StringProducer(pcc.inputPath(), queues.stringQueue());
 
         // Tranformers - consumes one queue and places objects on another queue
-        Runnable router = new FullImportRouter(queues, reportCollector);
+        Runnable router = new DeprecatedFullImportRouter(queues, reportCollector);
         Runnable stationEventTransformer = new StationEventTransformer(queues.stationEventQueue(), queues.stationOutputEventQueue());
 
         // Consumers - end up writing to disk

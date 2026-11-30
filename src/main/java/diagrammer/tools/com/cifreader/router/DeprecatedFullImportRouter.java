@@ -8,12 +8,12 @@ import diagrammer.tools.com.cifreader.cifbuilder.AssociationBuilder;
 import diagrammer.tools.com.cifreader.cifbuilder.CIFBuilder;
 import diagrammer.tools.com.cifreader.cifbuilder.EndOfFileBuilder;
 import diagrammer.tools.com.cifreader.cifbuilder.HeaderBuilder;
-import diagrammer.tools.com.cifreader.cifbuilder.ScheduleBuilder;
+import diagrammer.tools.com.cifreader.cifbuilder.DeprecatedScheduleBuilder;
 import diagrammer.tools.com.cifreader.cifbuilder.LocationBuilder;
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
 import diagrammer.tools.com.cifreader.cifrecord.fileheader.FileHeaderRecord;
 import diagrammer.tools.com.cifreader.cifrecord.location.CIFLocationRecord;
-import diagrammer.tools.com.cifreader.pipeline.FullImportQueues;
+import diagrammer.tools.com.cifreader.pipeline.DeprecatedFullImportQueues;
 import diagrammer.tools.com.cifreader.producer.CIFLine;
 import diagrammer.tools.com.cifreader.reports.ImportReportCollector;
 import java.util.HashMap;
@@ -26,7 +26,8 @@ import java.util.concurrent.TimeUnit;
  *
  * @author supershaun
  */
-public class FullImportRouter implements Runnable {
+@Deprecated
+public class DeprecatedFullImportRouter implements Runnable {
 
     private final BlockingQueue<CIFLine> stringQueue;
     private final BlockingQueue<FileHeaderRecord> headerQueue;
@@ -38,7 +39,7 @@ public class FullImportRouter implements Runnable {
 
     private final Map<String, CIFBuilder> parsers;
 
-    public FullImportRouter(BlockingQueue<CIFLine> stringQueue,
+    public DeprecatedFullImportRouter(BlockingQueue<CIFLine> stringQueue,
             BlockingQueue<FileHeaderRecord> headerQueue,
             BlockingQueue<CIFLocationRecord> locationQueue,
             BlockingQueue<CIFBasicSchedule> scheduleQueue,
@@ -55,7 +56,7 @@ public class FullImportRouter implements Runnable {
         CIFBuilder headerBuilder = new HeaderBuilder(this.headerQueue, this.collector);
         CIFBuilder locationBuilder = new LocationBuilder(this.locationQueue, this.collector);
         CIFBuilder assBuilder = new AssociationBuilder();
-        CIFBuilder scheduleBuilder = new ScheduleBuilder(List.of(this.scheduleQueue, this.stationEventQueue));
+        CIFBuilder scheduleBuilder = new DeprecatedScheduleBuilder(List.of(this.scheduleQueue, this.stationEventQueue), this.collector);
         CIFBuilder endOfFileBuilder = new EndOfFileBuilder();
 
         // Used for routing to the appropriate parsers
@@ -83,7 +84,7 @@ public class FullImportRouter implements Runnable {
         });
     }
 
-    public FullImportRouter(FullImportQueues queues, ImportReportCollector collector) {
+    public DeprecatedFullImportRouter(DeprecatedFullImportQueues queues, ImportReportCollector collector) {
         this(queues.stringQueue(), queues.headerQueue(), queues.locationQueue(), queues.scheduleQueue(), queues.stationEventQueue(), collector);
     }
 
@@ -93,7 +94,7 @@ public class FullImportRouter implements Runnable {
         CIFLine currentLine;
         String currentRecordType;
 
-        System.getLogger(FullImportRouter.class.getName()).log(System.Logger.Level.INFO, "{0} now running", Thread.currentThread().getName());
+        System.getLogger(DeprecatedFullImportRouter.class.getName()).log(System.Logger.Level.INFO, "{0} now running", Thread.currentThread().getName());
 
         while (true) {
             try {
@@ -106,7 +107,7 @@ public class FullImportRouter implements Runnable {
                     boolean schedulePill = scheduleQueue.offer(CIFBasicSchedule.POISON_PILL, 1, TimeUnit.SECONDS);
                     boolean stationEventPill = stationEventQueue.offer(CIFBasicSchedule.POISON_PILL, 1, TimeUnit.SECONDS);
                     
-                    System.getLogger(UpdateImportRouter.class.getName()).log(System.Logger.Level.WARNING,
+                    System.getLogger(CIFImportRouter.class.getName()).log(System.Logger.Level.WARNING,
                             "{0} Poison pill results: \nheaderPill {1} \nlocationPill {2} \nschedulePill {3}\nstationEventPill {4} ",
                             new Object[]{Thread.currentThread().getName(), headerPill, locationPill, schedulePill, stationEventPill});
                     return;
@@ -118,14 +119,14 @@ public class FullImportRouter implements Runnable {
                 CIFBuilder builder = parsers.get(currentRecordType);
 
                 if (builder == null) {
-                    System.getLogger(FullImportRouter.class.getName()).log(System.Logger.Level.WARNING, "Unknown record type {0} on line {1}", new Object[]{currentRecordType, currentLine.line()});
+                    System.getLogger(DeprecatedFullImportRouter.class.getName()).log(System.Logger.Level.WARNING, "Unknown record type {0} on line {1}", new Object[]{currentRecordType, currentLine.line()});
                     continue;
                 }
 
                 builder.addLine(currentLine.line());
 
             } catch (InterruptedException ex) {
-                System.getLogger(FullImportRouter.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+                System.getLogger(DeprecatedFullImportRouter.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
                 Thread.currentThread().interrupt();
             }
         }

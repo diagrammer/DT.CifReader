@@ -5,7 +5,7 @@
 package diagrammer.tools.com.cifreader.pipeline;
 
 import diagrammer.tools.com.cifreader.ProducerConsumerConfig;
-import diagrammer.tools.com.cifreader.audit.ImportAuditRepository;
+import diagrammer.tools.com.cifreader.audit.CifRepository;
 import diagrammer.tools.com.cifreader.consumer.LoggingRecordConsumer;
 import diagrammer.tools.com.cifreader.reports.ImportReportCollector;
 import java.util.List;
@@ -18,9 +18,9 @@ public abstract class AbstractImporter<Q> implements Runnable {
 
     protected final ProducerConsumerConfig pcc;
     protected final OutputPaths paths;
-    protected final ImportAuditRepository repo;
+    protected final CifRepository repo;
 
-    protected AbstractImporter(ProducerConsumerConfig pcc, ImportAuditRepository repo) {
+    protected AbstractImporter(ProducerConsumerConfig pcc, CifRepository repo) {
         this.pcc = pcc;
         this.paths = pcc.createOutputPaths();
         this.repo = repo;

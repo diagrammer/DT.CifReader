@@ -9,11 +9,11 @@ import diagrammer.tools.com.cifreader.cifbuilder.CIFBuilder;
 import diagrammer.tools.com.cifreader.cifbuilder.EndOfFileBuilder;
 import diagrammer.tools.com.cifreader.cifbuilder.HeaderBuilder;
 import diagrammer.tools.com.cifreader.cifbuilder.LocationBuilder;
-import diagrammer.tools.com.cifreader.cifbuilder.update.UpdateScheduleBuilder;
+import diagrammer.tools.com.cifreader.cifbuilder.update.CIFScheduleBuilder;
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
 import diagrammer.tools.com.cifreader.cifrecord.fileheader.FileHeaderRecord;
 import diagrammer.tools.com.cifreader.cifrecord.location.CIFLocationRecord;
-import diagrammer.tools.com.cifreader.pipeline.UpdateImportQueues;
+import diagrammer.tools.com.cifreader.pipeline.CIFImportQueues;
 import diagrammer.tools.com.cifreader.producer.CIFLine;
 import diagrammer.tools.com.cifreader.reports.ImportReportCollector;
 import java.util.HashMap;
@@ -26,7 +26,7 @@ import java.util.concurrent.TimeUnit;
  *
  * @author supershaun
  */
-public class UpdateImportRouter implements Runnable {
+public class CIFImportRouter implements Runnable {
 
     private final BlockingQueue<CIFLine> stringQueue;
     private final BlockingQueue<FileHeaderRecord> headerQueue;
@@ -39,7 +39,7 @@ public class UpdateImportRouter implements Runnable {
 
     private final ImportReportCollector reportCollector;
 
-    public UpdateImportRouter(BlockingQueue<CIFLine> stringQueue,
+    public CIFImportRouter(BlockingQueue<CIFLine> stringQueue,
             BlockingQueue<FileHeaderRecord> headerQueue,
             BlockingQueue<CIFLocationRecord> locationQueue,
             BlockingQueue<CIFBasicSchedule> scheduleQueue,
@@ -58,7 +58,7 @@ public class UpdateImportRouter implements Runnable {
         CIFBuilder headerBuilder = new HeaderBuilder(this.headerQueue, this.reportCollector);
         CIFBuilder locationBuilder = new LocationBuilder(this.locationQueue, this.reportCollector);
         CIFBuilder assBuilder = new AssociationBuilder();
-        CIFBuilder scheduleBuilder = new UpdateScheduleBuilder(List.of(this.scheduleQueue, this.stationEventQueue), this.deleteScheduleQueue, this.reportCollector);
+        CIFBuilder scheduleBuilder = new CIFScheduleBuilder(List.of(this.scheduleQueue, this.stationEventQueue), this.deleteScheduleQueue, this.reportCollector);
         CIFBuilder endOfFileBuilder = new EndOfFileBuilder();
 
         // Used for routing to the appropriate parsers
@@ -86,13 +86,13 @@ public class UpdateImportRouter implements Runnable {
         });
     }
 
-    public UpdateImportRouter(UpdateImportQueues queues, ImportReportCollector collector) {
+    public CIFImportRouter(CIFImportQueues queues, ImportReportCollector collector) {
         this(queues.stringQueue(), queues.headerQueue(), queues.locationQueue(), queues.scheduleQueue(), queues.scheduleDeleteQueue(), queues.stationEventQueue(), collector);
     }
 
     @Override
     public void run() {
-        System.getLogger(UpdateImportRouter.class.getName()).log(System.Logger.Level.INFO, "{0} now running", Thread.currentThread().getName());
+        System.getLogger(CIFImportRouter.class.getName()).log(System.Logger.Level.INFO, "{0} now running", Thread.currentThread().getName());
 
         // Start the loop!
         CIFLine currentLine = new CIFLine(0, "");
@@ -118,7 +118,7 @@ public class UpdateImportRouter implements Runnable {
                         this.stationEventQueue = stationEventQueue;
                     */
                     
-                    System.getLogger(UpdateImportRouter.class.getName()).log(System.Logger.Level.WARNING,
+                    System.getLogger(CIFImportRouter.class.getName()).log(System.Logger.Level.WARNING,
                             "{0} Poison pill results: \nheaderPill {1} \nlocationPill {2} \nschedulePill {3} \ndeletSchedulePill {4} \nstationEventPill {5} ",
                             new Object[]{Thread.currentThread().getName(), headerPill, locationPill, schedulePill, deleteSchedulePill, stationEventPill});
                     return;
@@ -130,14 +130,14 @@ public class UpdateImportRouter implements Runnable {
                 CIFBuilder builder = parsers.get(currentRecordType);
 
                 if (builder == null) {
-                    System.getLogger(FullImportRouter.class.getName()).log(System.Logger.Level.WARNING, "Unknown record type {0} on line {1}", new Object[]{currentRecordType, currentLine.line()});
+                    System.getLogger(DeprecatedFullImportRouter.class.getName()).log(System.Logger.Level.WARNING, "Unknown record type {0} on line {1}", new Object[]{currentRecordType, currentLine.line()});
                     continue;
                 }
 
                 builder.addLine(currentLine.line());
 
             } catch (InterruptedException ex) {
-                System.getLogger(UpdateImportRouter.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+                System.getLogger(CIFImportRouter.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
                 Thread.currentThread().interrupt();
             }
         }

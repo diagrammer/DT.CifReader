@@ -7,10 +7,10 @@ package diagrammer.tools.com.cifreader.pipeline;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import diagrammer.tools.com.cifreader.CIFReaderConfig;
-import diagrammer.tools.com.cifreader.DTCifReaderMode;
+import diagrammer.tools.com.cifreader.CifFileType;
 import diagrammer.tools.com.cifreader.ProducerConsumerConfig;
-import diagrammer.tools.com.cifreader.audit.ImportAuditRepository;
-import diagrammer.tools.com.cifreader.audit.PostgresAuditRepo;
+import diagrammer.tools.com.cifreader.audit.CifRepository;
+import diagrammer.tools.com.cifreader.audit.CifRepository;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -27,7 +27,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 @Deprecated
 public class DirectoryScannerUpdatedPC {
 
-    public List<UpdateImporter> run() {
+    public List<CIFImporter> run() {
 
         // Set up database config
         HikariConfig config = new HikariConfig();
@@ -38,10 +38,10 @@ public class DirectoryScannerUpdatedPC {
 
         HikariDataSource ds = new HikariDataSource(config);
         JdbcTemplate jdbcTemplate = new JdbcTemplate(ds);
-        ImportAuditRepository repo = new PostgresAuditRepo(jdbcTemplate);
+        CifRepository repo = new CifRepository(jdbcTemplate);
 
-        final DTCifReaderMode MODE = DTCifReaderMode.valueOf(CIFReaderConfig.get("dt.cifreader.run.mode"));
-        final String TARGET_PATH = CIFReaderConfig.get("dt.cifreader.ciffile.target.path");
+        final CifFileType MODE = CifFileType.valueOf(CIFReaderConfig.get("dt.cifreader.run.mode"));
+        final String TARGET_PATH = CIFReaderConfig.getRequiredEnv("DT_CIF_ROOT");
         final Path UPDATEFILE_PATH = Path.of(TARGET_PATH, CIFReaderConfig.get("dt.cifreader.ciffile.update.path"));
         final int MAX_FILES = Integer.parseInt(CIFReaderConfig.get("dt.cifreader.maxfiles"));
 
@@ -54,7 +54,7 @@ public class DirectoryScannerUpdatedPC {
         }
 
         // Get our list of paths        
-        List<UpdateFile> updateFiles = Stream.
+        List<CifFile> updateFiles = Stream.
                 of(
                         new File(UPDATEFILE_PATH.toString()).listFiles()
                 ).
@@ -71,12 +71,12 @@ public class DirectoryScannerUpdatedPC {
                         MAX_FILES
                 ).
                 map(
-                        (file) -> new UpdateFile(file.getName(), file.toPath(), FileHash.sha256(file.toPath()))
+                        (file) -> new CifFile(file.getName(), file.toPath(), FileHash.sha256(file.toPath()))
                 ).
                 toList();
 
         // Check for hashes in DB
-        List<UpdateFile> jobsToMake = updateFiles.
+        List<CifFile> jobsToMake = updateFiles.
                 stream().
                 filter(
                         (updateFile) -> !repo.hashExists(updateFile.hash())
@@ -92,7 +92,7 @@ public class DirectoryScannerUpdatedPC {
             }
         });
 
-        List<UpdateImporter> pc = jobsToMake.
+        List<CIFImporter> pc = jobsToMake.
                 stream().
                 map(
                         (updateFile) -> new ProducerConsumerConfig(
@@ -103,7 +103,7 @@ public class DirectoryScannerUpdatedPC {
                                 updateFile.hash())
                 ).
                 map(
-                        (pcConfig) -> new UpdateImporter(pcConfig, repo)
+                        (pcConfig) -> new CIFImporter(pcConfig, repo)
                 ).
                 toList();
 

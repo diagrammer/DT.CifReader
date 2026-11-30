@@ -8,6 +8,17 @@ package diagrammer.tools.com.cifreader;
  *
  * @author supershaun
  */
-public enum DTCifReaderMode {
-    FULL, UPDATE, VALIDATE, TEST
+public enum CifFileType {
+    FULL("F"), 
+    UPDATE("U");
+    
+    private final String indicator;
+
+    CifFileType(String indicator) {
+        this.indicator = indicator;
+    }
+
+    public String getIndicator() {
+        return indicator;
+    }
 }

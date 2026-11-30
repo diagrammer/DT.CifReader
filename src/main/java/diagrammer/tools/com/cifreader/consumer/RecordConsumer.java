@@ -41,8 +41,14 @@ public class RecordConsumer<T extends Record> implements Runnable {
     @Override
     public void run() {
         System.getLogger(RecordConsumer.class.getName()).log(System.Logger.Level.INFO, "{0} now running", Thread.currentThread().getName());
+        System.getLogger(RecordConsumer.class.getName()).log(System.Logger.Level.INFO, "Writing to {0}", path.toAbsolutePath());
 
         Integer numberRecords = 0;
+
+        System.out.println("File path: " + path.toAbsolutePath());
+        System.out.println("Parent path: " + path.toAbsolutePath().getParent());
+        System.out.println("Parent exists: " + Files.exists(path.toAbsolutePath().getParent()));
+        System.out.println("Parent writable: " + Files.isWritable(path.toAbsolutePath().getParent()));
 
         try (BufferedWriter bufferedWriter = new BufferedWriter(Files.newBufferedWriter(
                 path,
@@ -73,9 +79,9 @@ public class RecordConsumer<T extends Record> implements Runnable {
             }
 
         } catch (IOException ex) {
-            System.getLogger(RecordConsumer.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            System.getLogger(RecordConsumer.class.getName()).log(System.Logger.Level.ERROR, (String) ex.toString(), ex);
         } catch (InterruptedException ex) {
-            System.getLogger(RecordConsumer.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            System.getLogger(RecordConsumer.class.getName()).log(System.Logger.Level.ERROR, (String) ex.toString(), ex);
             Thread.currentThread().interrupt();
         }
     }
