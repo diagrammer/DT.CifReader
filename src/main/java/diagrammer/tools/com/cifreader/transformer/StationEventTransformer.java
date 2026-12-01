@@ -4,10 +4,8 @@
  */
 package diagrammer.tools.com.cifreader.transformer;
 
-import diagrammer.tools.com.cifreader.router.DeprecatedFullImportRouter;
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
 import diagrammer.tools.com.cifreader.cifrecord.composites.ScheduleEventRecord;
-import diagrammer.tools.com.cifreader.pipeline.DeprecatedFullImportQueues;
 import diagrammer.tools.com.cifreader.pipeline.CIFImportQueues;
 import diagrammer.tools.com.cifreader.reports.ImportReportCollector;
 import diagrammer.tools.com.cifreader.serialisers.StationEventSerialiser;
@@ -46,10 +44,6 @@ public class StationEventTransformer implements Runnable {
         this(queues.stationEventQueue(), queues.stationOutputEventQueue(), collector);
     }
 
-    public StationEventTransformer(DeprecatedFullImportQueues queues, ImportReportCollector collector) {
-        this(queues.stationEventQueue(), queues.stationOutputEventQueue(), collector);
-    }
-
     @Override
     public void run() {
         System.getLogger(StationEventTransformer.class.getName()).log(System.Logger.Level.INFO, "{0} now running", Thread.currentThread().getName());
@@ -84,7 +78,7 @@ public class StationEventTransformer implements Runnable {
                 }
 
             } catch (InterruptedException ex) {
-                System.getLogger(DeprecatedFullImportRouter.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+                System.getLogger(StationEventTransformer.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
                 Thread.currentThread().interrupt();
             }
         }

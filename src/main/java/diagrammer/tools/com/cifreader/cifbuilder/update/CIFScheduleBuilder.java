@@ -5,7 +5,6 @@
 package diagrammer.tools.com.cifreader.cifbuilder.update;
 
 import diagrammer.tools.com.cifreader.cifbuilder.CIFBuilder;
-import diagrammer.tools.com.cifreader.cifbuilder.DeprecatedScheduleBuilder;
 import diagrammer.tools.com.cifreader.cifrecord.CIFParser;
 import diagrammer.tools.com.cifreader.cifrecord.cer.ChangeEnRouteParser;
 import diagrammer.tools.com.cifreader.cifrecord.cer.ChangeEnRouteRecord;
@@ -235,7 +234,7 @@ public class CIFScheduleBuilder implements CIFBuilder {
                     reportCollector.recordScheduleSeen(currentSchedule);
                 }
             } catch (InterruptedException ex) {
-                Logger.getLogger(DeprecatedScheduleBuilder.class.getName()).log(Level.SEVERE, null, ex);
+                Logger.getLogger(CIFScheduleBuilder.class.getName()).log(Level.SEVERE, null, ex);
                 Thread.currentThread().interrupt();
             }
         }
@@ -253,7 +252,7 @@ public class CIFScheduleBuilder implements CIFBuilder {
                 reportCollector.recordScheduleSeen(currentSchedule);
             }
         } catch (InterruptedException ex) {
-            Logger.getLogger(DeprecatedScheduleBuilder.class.getName()).log(Level.SEVERE, null, ex);
+            Logger.getLogger(CIFScheduleBuilder.class.getName()).log(Level.SEVERE, null, ex);
             Thread.currentThread().interrupt();
         }
     }

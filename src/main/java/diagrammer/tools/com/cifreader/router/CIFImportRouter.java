@@ -130,7 +130,7 @@ public class CIFImportRouter implements Runnable {
                 CIFBuilder builder = parsers.get(currentRecordType);
 
                 if (builder == null) {
-                    System.getLogger(DeprecatedFullImportRouter.class.getName()).log(System.Logger.Level.WARNING, "Unknown record type {0} on line {1}", new Object[]{currentRecordType, currentLine.line()});
+                    System.getLogger(CIFImportRouter.class.getName()).log(System.Logger.Level.WARNING, "Unknown record type {0} on line {1}", new Object[]{currentRecordType, currentLine.line()});
                     continue;
                 }
 
