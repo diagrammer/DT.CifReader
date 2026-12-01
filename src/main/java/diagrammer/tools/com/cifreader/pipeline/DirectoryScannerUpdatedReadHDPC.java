@@ -85,21 +85,11 @@ public class DirectoryScannerUpdatedReadHDPC {
         List<CifFile> jobsToMake = cifFiles.
                 values().
                 stream().
-                limit(MAX_FILES).
                 filter(
-                        (updateFile) -> !repo.hashExists(updateFile.hash())
+                        (updateFile) -> repo.requiresParsing(updateFile.hash())
                 ).
+                limit(MAX_FILES).
                 toList();
-
-        // Create a directory for each of these
-        /* THIS IS MOVING TO CIFImport
-        jobsToMake.forEach(updateFile -> {
-            try {
-                Files.createDirectories(Path.of(CIF_OUTPUT_PATH.toString(), updateFile.fileName() + ".parsed"));
-            } catch (IOException e) {
-                throw new RuntimeException("Failed to create output directory for " + updateFile.fileName(), e);
-            }
-        });*/
 
         List<CIFImporter> pc = jobsToMake.
                 stream().

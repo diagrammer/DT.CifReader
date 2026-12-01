@@ -32,24 +32,35 @@ public abstract class AbstractImporter<Q> implements Runnable {
 
     @Override
     public final void run() {
-        prepareOutputDirectory();
-        
-        ImportReportCollector report = createReportCollector();
-        
-        report.setSha256Hash(pcc.fileHash());
-        
-        System.getLogger(getClass().getName())
-                .log(System.Logger.Level.INFO, "Hashing file {0}", pcc.inputPath());
-        
-        Q queues = createQueues();
+        try {
+            prepareOutputDirectory();
 
-        List<NamedTask> tasks = createTasks(queues, report);
+            ImportReportCollector report = createReportCollector();
 
-        new CifPipelineRunner().runAll(tasks);
+            report.setSha256Hash(pcc.fileHash());
 
-        logImportSummary(report);
-        
-        repo.recordSuccessfulImport(report.toReport());
+            System.getLogger(getClass().getName())
+                    .log(System.Logger.Level.INFO, "Hashing file {0}", pcc.inputPath());
+
+            Q queues = createQueues();
+
+            List<NamedTask> tasks = createTasks(queues, report);
+
+            new CifPipelineRunner().runAll(tasks);
+
+            System.out.println("Pipeline completed successfully");
+
+            logImportSummary(report);
+            
+            System.out.println("Import summary completed");
+
+            repo.recordSuccessfulImport(report.toReport());
+            
+            System.out.println("Database audit completed");
+        } catch (RuntimeException ex) {
+            handleFailedImport(ex);
+            throw (ex);
+        }
     }
 
     protected abstract Q createQueues();
@@ -62,20 +73,32 @@ public abstract class AbstractImporter<Q> implements Runnable {
 
     protected void logImportSummary(ImportReportCollector report) {
         LoggingRecordConsumer logging = new LoggingRecordConsumer(report.toReport());
-        
+
         logging.run();
-        
+
         System.getLogger(getClass().getName())
                 .log(System.Logger.Level.INFO, report.toString());
     }
-    
+
     private void prepareOutputDirectory() {
         try {
             Files.createDirectories(Path.of(pcc.outputPath()));
         } catch (IOException ex) {
             throw new UncheckedIOException(
-                "Failed to prepare output directory: "
-                + pcc.outputPath(), ex);
+                    "Failed to prepare output directory: "
+                    + pcc.outputPath(), ex);
+        }
+    }
+
+    private void handleFailedImport(RuntimeException failure) {
+        try {
+            repo.recordFailedImport(
+                    Path.of(pcc.inputPath()).getFileName().toString(),
+                    pcc.fileHash(),
+                    failure.toString());
+
+        } catch (RuntimeException auditFailure) {
+            failure.addSuppressed(auditFailure);
         }
     }
 }

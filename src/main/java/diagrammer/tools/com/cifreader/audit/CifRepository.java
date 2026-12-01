@@ -10,6 +10,7 @@ import diagrammer.tools.com.cifreader.reports.ImportReport;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.sql.Date;
+import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Time;
 import java.sql.Timestamp;
@@ -101,6 +102,39 @@ public class CifRepository {
             System.out.println("Root cause: " + e.getMostSpecificCause().getMessage());
             throw e;
         }
+    }
+
+    public void recordFailedImport(
+            String filename,
+            String fileHash,
+            String failureMessage) {
+
+        jdbc.execute(
+                """
+            SELECT app.cif_import_record_parse_failure(
+                CAST(? AS text),
+                CAST(? AS text),
+                CAST(? AS text)
+            )
+            """,
+                (PreparedStatement ps) -> {
+                    ps.setString(1, filename);
+                    ps.setString(2, fileHash);
+                    ps.setString(3, failureMessage);
+                    ps.execute();
+                    return null;
+                });
+    }
+
+    public boolean requiresParsing(String hash) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                """
+            SELECT app.cif_import_requires_parsing(
+                CAST(? AS text)
+            )
+            """,
+                Boolean.class,
+                hash));
     }
 
     public List<ImportAuditRecord> recentImports(int limit) {

@@ -20,7 +20,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.BlockingQueue;
-import java.util.concurrent.TimeUnit;
 
 /**
  *
@@ -102,6 +101,11 @@ public class CIFImportRouter implements Runnable {
             try {
                 currentLine = stringQueue.take();
 
+                if (currentLine.isPoisonPill()) {
+                    distributePoisonPills();
+                    break;
+                }
+
                 // Take the fist two characters of the line, which matches up to one of the parsers (e.g. LO, LI, BS etc)
                 currentRecordType = currentLine.line().substring(0, 2);
 
@@ -121,5 +125,13 @@ public class CIFImportRouter implements Runnable {
                         "CIF router interrupted", ex);
             }
         }
+    }
+
+    private void distributePoisonPills() throws InterruptedException {
+        headerQueue.put(FileHeaderRecord.POISON_PILL);
+        locationQueue.put(CIFLocationRecord.POISON_PILL);
+        scheduleQueue.put(CIFBasicSchedule.POISON_PILL);
+        deleteScheduleQueue.put(CIFBasicSchedule.POISON_PILL);
+        stationEventQueue.put(CIFBasicSchedule.POISON_PILL);
     }
 }

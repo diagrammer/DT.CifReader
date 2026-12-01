@@ -50,10 +50,6 @@ public class StationEventTransformer implements Runnable {
         // Start the loop!
         CIFBasicSchedule currentSchedule;
 
-        if (true) {
-            throw new IllegalStateException("Deliberate test failure");
-        }
-
         while (true) {
             try {
                 currentSchedule = scheduleQueue.take();
