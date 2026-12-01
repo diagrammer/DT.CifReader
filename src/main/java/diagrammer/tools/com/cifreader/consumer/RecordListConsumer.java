@@ -7,6 +7,7 @@ package diagrammer.tools.com.cifreader.consumer;
 import diagrammer.tools.com.cifreader.serialisers.Serialiser;
 import java.io.BufferedWriter;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -33,10 +34,6 @@ public class RecordListConsumer<T extends Record> implements Runnable {
         this.path = path;
         this.flushRate = flushRate;
         this.poisonPill = poisonPill;
-    }
-
-    public RecordListConsumer(Serialiser writer, BlockingQueue<List<T>> recordQueue, Path path) {
-        this(writer, recordQueue, path, 1000, null);
     }
 
     @Override
@@ -74,10 +71,14 @@ public class RecordListConsumer<T extends Record> implements Runnable {
                 }
             }
         } catch (IOException ex) {
-            System.getLogger(RecordListConsumer.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            throw new UncheckedIOException(
+                    "Failed to write records to " + path, ex);
+
         } catch (InterruptedException ex) {
-            System.getLogger(RecordListConsumer.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
             Thread.currentThread().interrupt();
+
+            throw new IllegalStateException(
+                    "Consumer interrupted while writing to " + path, ex);
         }
     }
 }

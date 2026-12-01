@@ -12,7 +12,7 @@ import java.util.Set;
  */
 public interface CIFBuilder {
 
-    boolean addLine(String line);
+    boolean addLine(String line) throws InterruptedException;
     
     Set<String> getParsers();
 }

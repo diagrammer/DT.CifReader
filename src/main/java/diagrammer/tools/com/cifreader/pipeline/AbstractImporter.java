@@ -8,6 +8,10 @@ import diagrammer.tools.com.cifreader.ProducerConsumerConfig;
 import diagrammer.tools.com.cifreader.audit.CifRepository;
 import diagrammer.tools.com.cifreader.consumer.LoggingRecordConsumer;
 import diagrammer.tools.com.cifreader.reports.ImportReportCollector;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 
 /**
@@ -28,6 +32,8 @@ public abstract class AbstractImporter<Q> implements Runnable {
 
     @Override
     public final void run() {
+        prepareOutputDirectory();
+        
         ImportReportCollector report = createReportCollector();
         
         report.setSha256Hash(pcc.fileHash());
@@ -62,5 +68,14 @@ public abstract class AbstractImporter<Q> implements Runnable {
         System.getLogger(getClass().getName())
                 .log(System.Logger.Level.INFO, report.toString());
     }
-
+    
+    private void prepareOutputDirectory() {
+        try {
+            Files.createDirectories(Path.of(pcc.outputPath()));
+        } catch (IOException ex) {
+            throw new UncheckedIOException(
+                "Failed to prepare output directory: "
+                + pcc.outputPath(), ex);
+        }
+    }
 }

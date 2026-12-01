@@ -47,5 +47,4 @@ public class UpdateImportMode implements RunningMode {
             Thread.currentThread().interrupt();
         }
     }
-
 }

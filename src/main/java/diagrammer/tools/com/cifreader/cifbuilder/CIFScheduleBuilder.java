@@ -2,9 +2,8 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
-package diagrammer.tools.com.cifreader.cifbuilder.update;
+package diagrammer.tools.com.cifreader.cifbuilder;
 
-import diagrammer.tools.com.cifreader.cifbuilder.CIFBuilder;
 import diagrammer.tools.com.cifreader.cifrecord.CIFParser;
 import diagrammer.tools.com.cifreader.cifrecord.cer.ChangeEnRouteParser;
 import diagrammer.tools.com.cifreader.cifrecord.cer.ChangeEnRouteRecord;
@@ -42,7 +41,6 @@ public class CIFScheduleBuilder implements CIFBuilder {
 
     private final List<BlockingQueue<CIFBasicSchedule>> scheduleQueues;
     private final BlockingQueue<CIFBasicSchedule> deletedSchedules;
-    private final Map<BlockingQueue<CIFBasicSchedule>, List<CIFBasicSchedule>> rejectedSchedules;
 
     private final Map<String, CIFParser> parsers;
 
@@ -70,7 +68,6 @@ public class CIFScheduleBuilder implements CIFBuilder {
         this.deletedSchedules = deletedSchedules;
         this.parsers = new HashMap<>();
         this.intermediateLocs = new ArrayList<>();
-        this.rejectedSchedules = new HashMap<>();
         this.rejectedLines = new ArrayList<>();
         this.cers = new ArrayList<>();
         this.reportCollector = reportCollector;
@@ -83,12 +80,6 @@ public class CIFScheduleBuilder implements CIFBuilder {
         this.parsers.put("LI", new ScheduleLocationIntermediateParser());
         this.parsers.put("LT", new ScheduleLocationDestinationParser());
         this.parsers.put("CR", new ChangeEnRouteParser());
-
-        for (var queue : scheduleQueues) {
-            rejectedSchedules.put(queue, new ArrayList<>());
-        }
-
-        rejectedSchedules.put(this.deletedSchedules, new ArrayList<>());
     }
 
     public CIFScheduleBuilder(List<BlockingQueue<CIFBasicSchedule>> scheduleQueues, BlockingQueue<CIFBasicSchedule> deletedSchedules) {
@@ -96,7 +87,7 @@ public class CIFScheduleBuilder implements CIFBuilder {
     }
 
     @Override
-    public boolean addLine(String line) {
+    public boolean addLine(String line) throws InterruptedException {
         String nextState = line.substring(0, 2);
 
         if (skippingSchedule && !"BS".equals(nextState)) {
@@ -220,41 +211,26 @@ public class CIFScheduleBuilder implements CIFBuilder {
         destLoc = new ScheduleLocationDestinationRecord();
     }
 
-    private void enqueueCurrentSchedule() {
-        for (BlockingQueue<CIFBasicSchedule> scheduleQueue : scheduleQueues) {
-            try {
-                boolean scheduleOffer = scheduleQueue.offer(currentSchedule, 500, TimeUnit.MILLISECONDS);
+    private void enqueueCurrentSchedule()
+            throws InterruptedException {
 
-                if (!scheduleOffer) {
-                    rejectedSchedules.get(scheduleQueue).add(currentSchedule);
-                    rejectedScheduleCount++;
-                } else {
-                    // Schedule was published!
-                    schedulesPublishedCount++;
-                    reportCollector.recordScheduleSeen(currentSchedule);
-                }
-            } catch (InterruptedException ex) {
-                Logger.getLogger(CIFScheduleBuilder.class.getName()).log(Level.SEVERE, null, ex);
-                Thread.currentThread().interrupt();
-            }
+        for (BlockingQueue<CIFBasicSchedule> scheduleQueue
+                : scheduleQueues) {
+
+            scheduleQueue.put(currentSchedule);
         }
+
+        schedulesPublishedCount++;
+        reportCollector.recordScheduleSeen(currentSchedule);
     }
 
-    private void enqueueDeletedSchedule() {
-        try {
-            boolean scheduleOffer = deletedSchedules.offer(currentSchedule, 500, TimeUnit.MILLISECONDS);
+    private void enqueueDeletedSchedule()
+            throws InterruptedException {
 
-            if (!scheduleOffer) {
-                rejectedSchedules.get(deletedSchedules).add(currentSchedule);
-            } else {
-                // Schedule was published!
-                schedulesPublishedCount++;
-                reportCollector.recordScheduleSeen(currentSchedule);
-            }
-        } catch (InterruptedException ex) {
-            Logger.getLogger(CIFScheduleBuilder.class.getName()).log(Level.SEVERE, null, ex);
-            Thread.currentThread().interrupt();
-        }
+        deletedSchedules.put(currentSchedule);
+
+        schedulesPublishedCount++;
+        reportCollector.recordScheduleSeen(currentSchedule);
     }
 
     private void rejectScheduleLine(String nextState, String line) {

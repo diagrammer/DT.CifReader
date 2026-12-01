@@ -8,6 +8,7 @@ import diagrammer.tools.com.cifreader.reports.ImportReport;
 import diagrammer.tools.com.cifreader.serialisers.JsonSerialiser;
 import java.io.BufferedWriter;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -37,7 +38,7 @@ public class LoggingRecordConsumer implements Runnable {
                 StandardOpenOption.CREATE,
                 StandardOpenOption.TRUNCATE_EXISTING),
                 1024 * 1024)) {
-            
+
             bufferedWriter.append(reportToWrite.getFriendlyFileInfo());
             bufferedWriter.append(reportToWrite.getFriendlyLocationCounts());
             bufferedWriter.append(reportToWrite.getFriendlyScheduleCounts());
@@ -47,20 +48,22 @@ public class LoggingRecordConsumer implements Runnable {
             bufferedWriter.flush();
 
         } catch (IOException ex) {
-            System.getLogger(LoggingRecordConsumer.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            throw new UncheckedIOException(
+                    "Failed to write report to " + friendlyReportPath, ex);
         }
-        
+
         String jsonReport = jsonSerialiser.write(reportToWrite);
-        
+
         try (BufferedWriter bufferedWriter = new BufferedWriter(Files.newBufferedWriter(
                 jsonReportPath,
                 StandardCharsets.UTF_8,
                 StandardOpenOption.CREATE,
                 StandardOpenOption.TRUNCATE_EXISTING),
                 1024 * 1024)) {
-                bufferedWriter.append(jsonReport);
+            bufferedWriter.append(jsonReport);
         } catch (IOException ex) {
-            System.getLogger(LoggingRecordConsumer.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            throw new UncheckedIOException(
+                    "Failed to write report to " + jsonReportPath, ex);
         }
 
         System.getLogger(LoggingRecordConsumer.class.getName()).log(System.Logger.Level.INFO, "{0} Logging complete.", Thread.currentThread().getName());

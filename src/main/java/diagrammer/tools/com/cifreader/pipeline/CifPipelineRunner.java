@@ -1,39 +1,54 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package diagrammer.tools.com.cifreader.pipeline;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.*;
 
-/**
- *
- * @author supershaun
- */
 public class CifPipelineRunner {
 
     public void runAll(List<NamedTask> tasks) {
 
-        List<Thread> threads = new ArrayList<>();
+        try (ExecutorService executor
+                = Executors.newVirtualThreadPerTaskExecutor()) {
 
-        for (NamedTask task : tasks) {
-            threads.add(
-                    Thread.ofVirtual()
-                            .name(task.name())
-                            .start(task.task())
-            );
-        }
+            CompletionService<Void> completionService
+                    = new ExecutorCompletionService<>(executor);
 
-        for (Thread thread : threads) {
+            List<Future<Void>> futures = new ArrayList<>();
+
             try {
-                thread.join();
+                for (NamedTask task : tasks) {
+                    futures.add(completionService.submit(() -> {
+                        Thread.currentThread().setName(task.name());
+                        task.task().run();
+
+                        return null;
+                    }));
+                }
+
+                for (int i = 0; i < tasks.size(); i++) {
+                    completionService.take().get();
+                }
+
+            } catch (ExecutionException ex) {
+                cancelAll(futures);
+                throw new IllegalStateException(
+                        "CIF pipeline task failed", ex.getCause());
+
             } catch (InterruptedException ex) {
+                cancelAll(futures);
+
                 Thread.currentThread().interrupt();
-                System.getLogger(CifPipelineRunner.class.getName())
-                        .log(System.Logger.Level.ERROR, "Interrupted", ex);
-                break;
+
+                throw new IllegalStateException(
+                        "CIF pipeline interrupted", ex);
+            } finally {
+                cancelAll(futures);
             }
         }
+    }
+
+    private void cancelAll(List<Future<Void>> futures) {
+        futures.forEach(future -> future.cancel(true));
     }
 }

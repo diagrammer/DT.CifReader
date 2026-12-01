@@ -92,13 +92,14 @@ public class DirectoryScannerUpdatedReadHDPC {
                 toList();
 
         // Create a directory for each of these
+        /* THIS IS MOVING TO CIFImport
         jobsToMake.forEach(updateFile -> {
             try {
                 Files.createDirectories(Path.of(CIF_OUTPUT_PATH.toString(), updateFile.fileName() + ".parsed"));
             } catch (IOException e) {
                 throw new RuntimeException("Failed to create output directory for " + updateFile.fileName(), e);
             }
-        });
+        });*/
 
         List<CIFImporter> pc = jobsToMake.
                 stream().

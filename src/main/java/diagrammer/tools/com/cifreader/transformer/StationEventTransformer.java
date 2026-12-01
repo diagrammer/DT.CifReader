@@ -13,7 +13,6 @@ import diagrammer.tools.com.cifreader.serialisers.Serialiser;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.BlockingQueue;
-import java.util.concurrent.TimeUnit;
 
 /**
  *
@@ -51,6 +50,10 @@ public class StationEventTransformer implements Runnable {
         // Start the loop!
         CIFBasicSchedule currentSchedule;
 
+        if (true) {
+            throw new IllegalStateException("Deliberate test failure");
+        }
+
         while (true) {
             try {
                 currentSchedule = scheduleQueue.take();
@@ -65,21 +68,17 @@ public class StationEventTransformer implements Runnable {
 
                 if (!currentSchedule.scheduleHeader().STP_INDICATOR().equals("C")) {
                     List<ScheduleEventRecord> events = serialiser.write(currentSchedule);
-                    boolean offer = outputQueue.offer(events, 500, TimeUnit.MILLISECONDS);
-
-                    if (!offer) {
-                        rejectedOfferings.add(events);
-                        System.getLogger(StationEventTransformer.class.getName()).log(System.Logger.Level.WARNING, "{0} unable to queue record. Added to rejected queue for later processing.", Thread.currentThread().getName());
-                    } else {
-                        reportCollector.recordStationEventRowsEmitted(events);
-                    }
+                    outputQueue.put(events);
+                    reportCollector.recordStationEventRowsEmitted(events);
                 } else {
                     // We got a cancellation! We don't care about those
                 }
 
             } catch (InterruptedException ex) {
-                System.getLogger(StationEventTransformer.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
                 Thread.currentThread().interrupt();
+
+                throw new IllegalStateException(
+                        "Station event transformer interrupted", ex);
             }
         }
     }

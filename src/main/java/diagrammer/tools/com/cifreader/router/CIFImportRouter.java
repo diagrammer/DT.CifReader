@@ -9,7 +9,7 @@ import diagrammer.tools.com.cifreader.cifbuilder.CIFBuilder;
 import diagrammer.tools.com.cifreader.cifbuilder.EndOfFileBuilder;
 import diagrammer.tools.com.cifreader.cifbuilder.HeaderBuilder;
 import diagrammer.tools.com.cifreader.cifbuilder.LocationBuilder;
-import diagrammer.tools.com.cifreader.cifbuilder.update.CIFScheduleBuilder;
+import diagrammer.tools.com.cifreader.cifbuilder.CIFScheduleBuilder;
 import diagrammer.tools.com.cifreader.cifrecord.composites.CIFBasicSchedule;
 import diagrammer.tools.com.cifreader.cifrecord.fileheader.FileHeaderRecord;
 import diagrammer.tools.com.cifreader.cifrecord.location.CIFLocationRecord;
@@ -102,28 +102,6 @@ public class CIFImportRouter implements Runnable {
             try {
                 currentLine = stringQueue.take();
 
-                if (currentLine.isPoisonPill()) {
-                    // Stop the processing
-                    boolean headerPill = headerQueue.offer(FileHeaderRecord.POISON_PILL, 1, TimeUnit.SECONDS);
-                    boolean locationPill = locationQueue.offer(CIFLocationRecord.POISON_PILL, 1, TimeUnit.SECONDS);
-                    boolean schedulePill = scheduleQueue.offer(CIFBasicSchedule.POISON_PILL, 1, TimeUnit.SECONDS);
-                    boolean deleteSchedulePill = deleteScheduleQueue.offer(CIFBasicSchedule.POISON_PILL, 1, TimeUnit.SECONDS);
-                    boolean stationEventPill = stationEventQueue.offer(CIFBasicSchedule.POISON_PILL, 1, TimeUnit.SECONDS);
-
-                    /*
-                        this.headerQueue = headerQueue;
-                        this.locationQueue = locationQueue;
-                        this.scheduleQueue = scheduleQueue;
-                        this.deleteScheduleQueue = deleteScheduleQueue;
-                        this.stationEventQueue = stationEventQueue;
-                    */
-                    
-                    System.getLogger(CIFImportRouter.class.getName()).log(System.Logger.Level.WARNING,
-                            "{0} Poison pill results: \nheaderPill {1} \nlocationPill {2} \nschedulePill {3} \ndeletSchedulePill {4} \nstationEventPill {5} ",
-                            new Object[]{Thread.currentThread().getName(), headerPill, locationPill, schedulePill, deleteSchedulePill, stationEventPill});
-                    return;
-                }
-
                 // Take the fist two characters of the line, which matches up to one of the parsers (e.g. LO, LI, BS etc)
                 currentRecordType = currentLine.line().substring(0, 2);
 
@@ -137,8 +115,10 @@ public class CIFImportRouter implements Runnable {
                 builder.addLine(currentLine.line());
 
             } catch (InterruptedException ex) {
-                System.getLogger(CIFImportRouter.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
                 Thread.currentThread().interrupt();
+
+                throw new IllegalStateException(
+                        "CIF router interrupted", ex);
             }
         }
     }

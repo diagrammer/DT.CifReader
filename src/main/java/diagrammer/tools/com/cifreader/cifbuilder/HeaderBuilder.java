@@ -29,7 +29,7 @@ public class HeaderBuilder implements CIFBuilder {
     private final BlockingQueue<FileHeaderRecord> headerQueue;
     private final List<FileHeaderRecord> rejectedHeader;
     private final ImportReportCollector collector;
-    
+
     public HeaderBuilder(BlockingQueue<FileHeaderRecord> headerQueue, ImportReportCollector collector) {
         this.headerQueue = headerQueue;
         this.rejectedHeader = new ArrayList<>();
@@ -37,34 +37,29 @@ public class HeaderBuilder implements CIFBuilder {
         this.collector = collector;
         parsers.put("HD", new FileHeaderParser());
     }
-    
+
     @Override
-    public boolean addLine(String line) {
+    public boolean addLine(String line) throws InterruptedException {
         String nextState = line.substring(0, 2);
         FileHeaderRecord fhRec = null;
 
         switch (nextState) {
             case ("HD") -> {
                 fhRec = (FileHeaderRecord) parsers.get(nextState).parse(line);
-                
-                try {
-                    boolean recordOffer = headerQueue.offer(fhRec, 500, TimeUnit.MILLISECONDS);
-                    
-                    collector.setFileHeader(fhRec);
-                    
-                    if(!recordOffer) {
-                        rejectedHeader.add(fhRec);
-                    }
-                    
-                } catch (InterruptedException ex) {
-                    Logger.getLogger(HeaderBuilder.class.getName()).log(Level.SEVERE, null, ex);
+
+                if (fhRec == null) {
+                    throw new IllegalStateException(
+                            "Unable to parse CIF header: " + line);
                 }
+
+                headerQueue.put(fhRec);
+                collector.setFileHeader(fhRec);
             }
             default -> {
                 return false;
             }
         }
-        
+
         return true;
     }
 
@@ -72,5 +67,5 @@ public class HeaderBuilder implements CIFBuilder {
     public Set<String> getParsers() {
         return parsers.keySet();
     }
-    
+
 }

@@ -4,15 +4,13 @@
  */
 package diagrammer.tools.com.cifreader.producer;
 
+import java.io.BufferedReader;
 import java.io.IOException;
-import java.nio.charset.Charset;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.concurrent.BlockingQueue;
-import java.util.concurrent.TimeUnit;
-import java.util.logging.Level;
-import java.util.logging.Logger;
-import java.util.stream.Stream;
 
 /**
  *
@@ -32,32 +30,40 @@ public class StringProducer implements Runnable {
 
     @Override
     public void run() {
-        System.getLogger(StringProducer.class.getName()).log(System.Logger.Level.INFO, "{0} now running", Thread.currentThread().getName());
+        System.getLogger(StringProducer.class.getName())
+                .log(System.Logger.Level.INFO,
+                        "{0} now running",
+                        Thread.currentThread().getName());
 
-        try (Stream<String> lines = Files.lines(Paths.get(path), Charset.forName("UTF-8"))) {
-            lines.
-                    map(
-                            (line) -> new CIFLine(lineNo, line)
-                    ).
-                    forEach((cifRecordLine) -> {
-                        try {
-                            boolean offerResult = stringQueue.offer(cifRecordLine, 500, TimeUnit.MILLISECONDS);
-                            lineNo++;
+        try (BufferedReader reader = Files.newBufferedReader(
+                Paths.get(path), StandardCharsets.UTF_8)) {
 
-                            if (!offerResult) {
-                                System.getLogger(StringProducer.class.getName()).log(System.Logger.Level.WARNING, "{0} unable to offer line \n{1}", new Object[]{Thread.currentThread().getName(), cifRecordLine});
-                            }
-                        } catch (InterruptedException ex) {
-                            Logger.getLogger(StringProducer.class.getName()).log(Level.SEVERE, null, ex);
-                        }
-                    });
+            String line;
+
+            while ((line = reader.readLine()) != null) {
+                stringQueue.put(new CIFLine(lineNo, line));
+                lineNo++;
+            }
+
         } catch (IOException ex) {
-            Logger.getLogger(StringProducer.class.getName()).log(Level.SEVERE, null, ex);
+            throw new UncheckedIOException(
+                    "Failed to read CIF file: " + path, ex);
+
+        } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
-        } finally {
-            // Signal the end of processing
-            stringQueue.offer(CIFLine.POISON_PILL);
-            System.getLogger(StringProducer.class.getName()).log(System.Logger.Level.INFO, "{0} Poison pill. Flushing and finishing", Thread.currentThread().getName());
+
+            throw new IllegalStateException(
+                    "CIF producer interrupted", ex);
+        }
+
+        // Only signal completion after successful reading.
+        try {
+            stringQueue.put(CIFLine.POISON_PILL);
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+
+            throw new IllegalStateException(
+                    "Interrupted sending producer poison pill", ex);
         }
     }
 }
