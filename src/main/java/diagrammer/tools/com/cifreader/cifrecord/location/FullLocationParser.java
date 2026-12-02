@@ -4,13 +4,11 @@
  */
 package diagrammer.tools.com.cifreader.cifrecord.location;
 
-import diagrammer.tools.com.cifreader.cifbuilder.LocationBuilder;
-import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
-import diagrammer.tools.com.cifreader.cifrecord.CIFParser;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import diagrammer.tools.com.cifreader.cifrecord.AbstractFixedWidthParser;
+import diagrammer.tools.com.cifreader.cifrecord.FieldDefinition;
 
 /**
  * RECORD LAYOUTS CIF End User Specification - Issue 29 Page 23 August 2014
@@ -27,69 +25,32 @@ import java.util.logging.Logger;
  *
  * @author supershaun
  */
-public class FullLocationParser implements CIFParser<CIFLocationRecord> {
+public class FullLocationParser extends
+        AbstractFixedWidthParser<LocationFieldEnum, CIFLocationRecord> {
 
-    private final Map<LocationFieldEnum, Integer> fieldLengths;
-    private final Map<LocationFieldEnum, String> fieldValues;
-    private final Integer expectedLineLength;
+    private static final List<FieldDefinition<LocationFieldEnum>> FIELDS =
+            List.of(
+                    new FieldDefinition<>(LocationFieldEnum.ACTION, 2),
+                    new FieldDefinition<>(LocationFieldEnum.TIPLOC, 7),
+                    new FieldDefinition<>(LocationFieldEnum.CAPS, 2),
+                    new FieldDefinition<>(LocationFieldEnum.NALCO, 6),
+                    new FieldDefinition<>(LocationFieldEnum.NLC_CHECK, 1),
+                    new FieldDefinition<>(LocationFieldEnum.TPS_DESC, 26),
+                    new FieldDefinition<>(LocationFieldEnum.STANOX, 5),
+                    new FieldDefinition<>(LocationFieldEnum.PO_MCP, 4),
+                    new FieldDefinition<>(LocationFieldEnum.CRS, 3),
+                    new FieldDefinition<>(LocationFieldEnum.CAPRI_DESC, 16),
+                    new FieldDefinition<>(LocationFieldEnum.NEW_TIPLOC, 7),
+                    new FieldDefinition<>(LocationFieldEnum.SPARE, 1)
+            );
 
     public FullLocationParser() {
-        this.fieldLengths = new LinkedHashMap();
-        this.fieldValues = new LinkedHashMap();
-
-        // Initialize default field lengths    
-        setUpDefaults();
-
-        for (LocationFieldEnum locationField : LocationFieldEnum.values()) {
-            // Populate each field as empty string
-            fieldValues.put(locationField, "");
-        }
-
-        expectedLineLength = fieldLengths.
-                values().
-                stream().
-                mapToInt((t) -> t).
-                sum();
-    }
-
-    public void setUpDefaults() {
-        fieldLengths.put(LocationFieldEnum.ACTION, 2);
-        fieldLengths.put(LocationFieldEnum.TIPLOC, 7);
-        fieldLengths.put(LocationFieldEnum.CAPS, 2); // Every record from here will be whitespace in TD records
-        fieldLengths.put(LocationFieldEnum.NALCO, 6);
-        fieldLengths.put(LocationFieldEnum.NLC_CHECK, 1);
-        fieldLengths.put(LocationFieldEnum.TPS_DESC, 26);
-        fieldLengths.put(LocationFieldEnum.STANOX, 5);
-        fieldLengths.put(LocationFieldEnum.PO_MCP, 4);
-        fieldLengths.put(LocationFieldEnum.CRS, 3);
-        fieldLengths.put(LocationFieldEnum.CAPRI_DESC, 16);
-        fieldLengths.put(LocationFieldEnum.NEW_TIPLOC, 7); // Only present in TA records, will be spare in TI and TD records
-        fieldLengths.put(LocationFieldEnum.SPARE, 1);
+        super(FIELDS, true);
     }
 
     @Override
-    public CIFLocationRecord parse(String line) {
-        // Line is not expected length! Could cause use some issues!
-        if (line.length() != expectedLineLength) {
-            Logger.getLogger(LocationBuilder.class.getName())
-                    .log(Level.WARNING,
-                            "Line length mismatch (expected {0}, actual {1}) for record {2}\n{3}",
-                            new Object[]{expectedLineLength, line.length(), line.substring(0, 2), line});
-            
-            return null;
-        }
-
-        int fieldLength, currentPos = 0;
-        String value = "";
-
-        for (LocationFieldEnum field : fieldLengths.keySet()) {
-            fieldLength = fieldLengths.get(field);
-            value = line.substring(currentPos, currentPos + fieldLength).trim();
-            currentPos += fieldLength;
-
-            fieldValues.put(field, value);
-        }
-
+    protected CIFLocationRecord buildRecord(
+            Map<LocationFieldEnum, String> fieldValues) {
         return new CIFLocationRecord(
                 fieldValues.get(LocationFieldEnum.ACTION),
                 fieldValues.get(LocationFieldEnum.TIPLOC),

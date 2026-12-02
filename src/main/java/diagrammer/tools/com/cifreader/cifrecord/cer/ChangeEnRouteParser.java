@@ -4,10 +4,11 @@
  */
 package diagrammer.tools.com.cifreader.cifrecord.cer;
 
-import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
-import diagrammer.tools.com.cifreader.cifrecord.CIFParser;
+import diagrammer.tools.com.cifreader.cifrecord.AbstractFixedWidthParser;
+import diagrammer.tools.com.cifreader.cifrecord.FieldDefinition;
 
 /**
  *  Record Identity             2 A M value CR 
@@ -34,62 +35,42 @@ import diagrammer.tools.com.cifreader.cifrecord.CIFParser;
  *  Spare                       5
  * @author supershaun
  */
-public class ChangeEnRouteParser implements CIFParser<ChangeEnRouteRecord>{
+public class ChangeEnRouteParser extends
+        AbstractFixedWidthParser<ChangeEnRouteEnum, ChangeEnRouteRecord> {
 
-    private final Map<ChangeEnRouteEnum, Integer> fieldLengths;
-    private final Map<ChangeEnRouteEnum, String> fieldValues;
+    private static final List<FieldDefinition<ChangeEnRouteEnum>> FIELDS =
+            List.of(
+                    new FieldDefinition<>(ChangeEnRouteEnum.RECORD_ID, 2),
+                    new FieldDefinition<>(ChangeEnRouteEnum.LOCATION, 8),
+                    new FieldDefinition<>(ChangeEnRouteEnum.TRAIN_CATEGORY, 2),
+                    new FieldDefinition<>(ChangeEnRouteEnum.TRAIN_IDENTITY, 4),
+                    new FieldDefinition<>(ChangeEnRouteEnum.HEADCODE, 4),
+                    new FieldDefinition<>(ChangeEnRouteEnum.COURSE_IND, 1),
+                    new FieldDefinition<>(ChangeEnRouteEnum.TRAIN_SERVICE_CODE, 8),
+                    new FieldDefinition<>(ChangeEnRouteEnum.PORTION_ID, 1),
+                    new FieldDefinition<>(ChangeEnRouteEnum.POWER_TYPE, 3),
+                    new FieldDefinition<>(ChangeEnRouteEnum.TIMING_LOAD, 4),
+                    new FieldDefinition<>(ChangeEnRouteEnum.SPEED, 3),
+                    new FieldDefinition<>(ChangeEnRouteEnum.OPERATING_CHARS, 6),
+                    new FieldDefinition<>(ChangeEnRouteEnum.SEATING_CLASS, 1),
+                    new FieldDefinition<>(ChangeEnRouteEnum.SLEEPERS, 1),
+                    new FieldDefinition<>(ChangeEnRouteEnum.RESERVATIONS, 1),
+                    new FieldDefinition<>(ChangeEnRouteEnum.CONNECTION_IND, 1),
+                    new FieldDefinition<>(ChangeEnRouteEnum.CATERING, 4),
+                    new FieldDefinition<>(ChangeEnRouteEnum.BRANDING, 4),
+                    new FieldDefinition<>(ChangeEnRouteEnum.UIC_CODE, 4),
+                    new FieldDefinition<>(ChangeEnRouteEnum.TRACTION, 5),
+                    new FieldDefinition<>(ChangeEnRouteEnum.RESERVED, 8),
+                    new FieldDefinition<>(ChangeEnRouteEnum.SPARE, 5)
+            );
 
     public ChangeEnRouteParser() {
-        this.fieldLengths = new LinkedHashMap();
-        this.fieldValues = new LinkedHashMap();
-
-        // Initialize default field lengths    
-        setUpDefaults();
-
-        for (ChangeEnRouteEnum changeEnRouteField : ChangeEnRouteEnum.values()) {
-            // Populate each field as empty string
-            fieldValues.put(changeEnRouteField, "");
-        }
-    }
-
-    public void setUpDefaults() {
-        fieldLengths.put(ChangeEnRouteEnum.RECORD_ID, 2);
-        fieldLengths.put(ChangeEnRouteEnum.LOCATION, 8);
-        fieldLengths.put(ChangeEnRouteEnum.TRAIN_CATEGORY, 2);
-        fieldLengths.put(ChangeEnRouteEnum.TRAIN_IDENTITY, 4);
-        fieldLengths.put(ChangeEnRouteEnum.HEADCODE, 4);
-        fieldLengths.put(ChangeEnRouteEnum.COURSE_IND, 1);
-        fieldLengths.put(ChangeEnRouteEnum.TRAIN_SERVICE_CODE, 8);
-        fieldLengths.put(ChangeEnRouteEnum.PORTION_ID, 1);
-        fieldLengths.put(ChangeEnRouteEnum.POWER_TYPE, 3);
-        fieldLengths.put(ChangeEnRouteEnum.TIMING_LOAD, 4);
-        fieldLengths.put(ChangeEnRouteEnum.SPEED, 3);
-        fieldLengths.put(ChangeEnRouteEnum.OPERATING_CHARS, 6);
-        fieldLengths.put(ChangeEnRouteEnum.SEATING_CLASS, 1);
-        fieldLengths.put(ChangeEnRouteEnum.SLEEPERS, 1);
-        fieldLengths.put(ChangeEnRouteEnum.RESERVATIONS, 1);
-        fieldLengths.put(ChangeEnRouteEnum.CONNECTION_IND, 1);
-        fieldLengths.put(ChangeEnRouteEnum.CATERING, 4);
-        fieldLengths.put(ChangeEnRouteEnum.BRANDING, 4);
-        fieldLengths.put(ChangeEnRouteEnum.UIC_CODE, 4);
-        fieldLengths.put(ChangeEnRouteEnum.TRACTION, 5);
-        fieldLengths.put(ChangeEnRouteEnum.RESERVED, 8);
-        fieldLengths.put(ChangeEnRouteEnum.SPARE, 5);
+        super(FIELDS, false);
     }
 
     @Override
-    public ChangeEnRouteRecord parse(String line) {
-        int fieldLength, currentPos = 0;
-        String value = "";
-
-        for (ChangeEnRouteEnum field : fieldLengths.keySet()) {
-            fieldLength = fieldLengths.get(field);
-            value = line.substring(currentPos, currentPos + fieldLength);
-            currentPos += fieldLength;
-
-            fieldValues.put(field, value);
-        }
-
+    protected ChangeEnRouteRecord buildRecord(
+            Map<ChangeEnRouteEnum, String> fieldValues) {
         return new ChangeEnRouteRecord(
                 fieldValues.get(ChangeEnRouteEnum.RECORD_ID),
                 fieldValues.get(ChangeEnRouteEnum.LOCATION),

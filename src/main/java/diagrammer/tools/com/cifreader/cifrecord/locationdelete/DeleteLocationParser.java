@@ -4,10 +4,11 @@
  */
 package diagrammer.tools.com.cifreader.cifrecord.locationdelete;
 
-import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
-import diagrammer.tools.com.cifreader.cifrecord.CIFParser;
+import diagrammer.tools.com.cifreader.cifrecord.AbstractFixedWidthParser;
+import diagrammer.tools.com.cifreader.cifrecord.FieldDefinition;
 import diagrammer.tools.com.cifreader.cifrecord.location.LocationFieldEnum;
 
 /**
@@ -33,42 +34,23 @@ Comment
  * 
  * @author supershaun
  */
-public class DeleteLocationParser implements CIFParser<DeleteLocationRecord> {
-    private final Map<LocationFieldEnum, Integer> fieldLengths;
-    private final Map<LocationFieldEnum, String> fieldValues;
+public class DeleteLocationParser extends
+        AbstractFixedWidthParser<LocationFieldEnum, DeleteLocationRecord> {
+
+    private static final List<FieldDefinition<LocationFieldEnum>> FIELDS =
+            List.of(
+                    new FieldDefinition<>(LocationFieldEnum.ACTION, 2),
+                    new FieldDefinition<>(LocationFieldEnum.TIPLOC, 7),
+                    new FieldDefinition<>(LocationFieldEnum.SPARE, 71)
+            );
 
     public DeleteLocationParser() {
-        this.fieldLengths = new LinkedHashMap();
-        this.fieldValues = new LinkedHashMap();
-        
-        // Initialize default field lengths    
-        setUpDefaults();
+        super(FIELDS, true);
+    }
 
-        for (LocationFieldEnum locationField : LocationFieldEnum.values()) {
-            // Populate each field as empty string
-            fieldValues.put(locationField, "");
-        }
-    }
-    
-    public void setUpDefaults() {
-        fieldLengths.put(LocationFieldEnum.ACTION, 2);
-        fieldLengths.put(LocationFieldEnum.TIPLOC, 7);
-        fieldLengths.put(LocationFieldEnum.SPARE, 71);
-    }
-    
-    @Override    
-    public DeleteLocationRecord parse(String line) {
-        int fieldLength, currentPos = 0;
-        String value = "";
-        
-        for(LocationFieldEnum field : fieldLengths.keySet()) {
-            fieldLength = fieldLengths.get(field);
-            value = line.substring(currentPos, currentPos + fieldLength).trim();
-            currentPos += fieldLength;
-            
-            fieldValues.put(field, value);
-        }
-        
+    @Override
+    protected DeleteLocationRecord buildRecord(
+            Map<LocationFieldEnum, String> fieldValues) {
         return new DeleteLocationRecord(
                 fieldValues.get(LocationFieldEnum.ACTION), 
                 fieldValues.get(LocationFieldEnum.TIPLOC),

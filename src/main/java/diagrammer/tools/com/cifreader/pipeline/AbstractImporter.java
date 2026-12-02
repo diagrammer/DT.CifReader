@@ -48,15 +48,9 @@ public abstract class AbstractImporter<Q> implements Runnable {
 
             new CifPipelineRunner().runAll(tasks);
 
-            System.out.println("Pipeline completed successfully");
-
             logImportSummary(report);
-            
-            System.out.println("Import summary completed");
 
             repo.recordSuccessfulImport(report.toReport());
-            
-            System.out.println("Database audit completed");
         } catch (RuntimeException ex) {
             handleFailedImport(ex);
             throw (ex);

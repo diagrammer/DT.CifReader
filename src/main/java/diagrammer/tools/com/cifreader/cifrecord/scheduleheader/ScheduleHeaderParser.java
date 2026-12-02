@@ -4,13 +4,11 @@
  */
 package diagrammer.tools.com.cifreader.cifrecord.scheduleheader;
 
-import diagrammer.tools.com.cifreader.cifbuilder.LocationBuilder;
-import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
-import diagrammer.tools.com.cifreader.cifrecord.CIFParser;
-import java.lang.System.Logger.Level;
-import java.util.logging.Logger;
+import diagrammer.tools.com.cifreader.cifrecord.AbstractFixedWidthParser;
+import diagrammer.tools.com.cifreader.cifrecord.FieldDefinition;
 
 /**
  * Record Identity 2 A M value BS Transaction Type 1 A M N = new, D = delete, R
@@ -39,78 +37,46 @@ import java.util.logging.Logger;
  *
  * @author supershaun
  */
-public class ScheduleHeaderParser implements CIFParser<ScheduleHeaderRecord> {
+public class ScheduleHeaderParser extends
+        AbstractFixedWidthParser<ScheduleHeaderFieldEnum, ScheduleHeaderRecord> {
 
-    private final Map<ScheduleHeaderFieldEnum, Integer> fieldLengths;
-    private final Map<ScheduleHeaderFieldEnum, String> fieldValues;
-    private final Integer expectedLineLength;
+    private static final List<FieldDefinition<ScheduleHeaderFieldEnum>> FIELDS =
+            List.of(
+                    new FieldDefinition<>(ScheduleHeaderFieldEnum.RECORD_ID, 2),
+                    new FieldDefinition<>(ScheduleHeaderFieldEnum.ACTION, 1),
+                    new FieldDefinition<>(ScheduleHeaderFieldEnum.TRAIN_UID, 6),
+                    new FieldDefinition<>(ScheduleHeaderFieldEnum.START_DATE, 6),
+                    new FieldDefinition<>(ScheduleHeaderFieldEnum.END_DATE, 6),
+                    new FieldDefinition<>(ScheduleHeaderFieldEnum.DAYS_RUN, 7),
+                    new FieldDefinition<>(ScheduleHeaderFieldEnum.BHX, 1),
+                    new FieldDefinition<>(ScheduleHeaderFieldEnum.TRAIN_STATUS, 1),
+                    new FieldDefinition<>(ScheduleHeaderFieldEnum.TRAIN_CATEGORY, 2),
+                    new FieldDefinition<>(ScheduleHeaderFieldEnum.TRAIN_IDENTITY, 4),
+                    new FieldDefinition<>(ScheduleHeaderFieldEnum.HEADCODE, 4),
+                    new FieldDefinition<>(ScheduleHeaderFieldEnum.COURSE_IND, 1),
+                    new FieldDefinition<>(ScheduleHeaderFieldEnum.TRAIN_SERVICE_CODE, 8),
+                    new FieldDefinition<>(ScheduleHeaderFieldEnum.PORTION_ID, 1),
+                    new FieldDefinition<>(ScheduleHeaderFieldEnum.POWER_TYPE, 3),
+                    new FieldDefinition<>(ScheduleHeaderFieldEnum.TIMING_LOAD, 4),
+                    new FieldDefinition<>(ScheduleHeaderFieldEnum.SPEED, 3),
+                    new FieldDefinition<>(ScheduleHeaderFieldEnum.OPERATING_CHARS, 6),
+                    new FieldDefinition<>(ScheduleHeaderFieldEnum.SEATING_CLASS, 1),
+                    new FieldDefinition<>(ScheduleHeaderFieldEnum.SLEEPERS, 1),
+                    new FieldDefinition<>(ScheduleHeaderFieldEnum.RESERVATIONS, 1),
+                    new FieldDefinition<>(ScheduleHeaderFieldEnum.CONNECTION_IND, 1),
+                    new FieldDefinition<>(ScheduleHeaderFieldEnum.CATERING, 4),
+                    new FieldDefinition<>(ScheduleHeaderFieldEnum.BRANDING, 4),
+                    new FieldDefinition<>(ScheduleHeaderFieldEnum.SPARE, 1),
+                    new FieldDefinition<>(ScheduleHeaderFieldEnum.STP_INDICATOR, 1)
+            );
 
     public ScheduleHeaderParser() {
-        this.fieldLengths = new LinkedHashMap();
-        this.fieldValues = new LinkedHashMap();
-
-        // Initialize default field lengths    
-        setUpDefaults();
-
-        for (ScheduleHeaderFieldEnum scheduleHeaderField : ScheduleHeaderFieldEnum.values()) {
-            // Populate each field as empty string
-            fieldValues.put(scheduleHeaderField, "");
-        }
-
-        expectedLineLength = this.fieldLengths.values().stream().mapToInt((t) -> t).sum();
-    }
-
-    public void setUpDefaults() {
-        fieldLengths.put(ScheduleHeaderFieldEnum.RECORD_ID, 2);
-        fieldLengths.put(ScheduleHeaderFieldEnum.ACTION, 1);
-        fieldLengths.put(ScheduleHeaderFieldEnum.TRAIN_UID, 6);
-        fieldLengths.put(ScheduleHeaderFieldEnum.START_DATE, 6);
-        fieldLengths.put(ScheduleHeaderFieldEnum.END_DATE, 6);
-        fieldLengths.put(ScheduleHeaderFieldEnum.DAYS_RUN, 7);
-        fieldLengths.put(ScheduleHeaderFieldEnum.BHX, 1);
-        fieldLengths.put(ScheduleHeaderFieldEnum.TRAIN_STATUS, 1);
-        fieldLengths.put(ScheduleHeaderFieldEnum.TRAIN_CATEGORY, 2);
-        fieldLengths.put(ScheduleHeaderFieldEnum.TRAIN_IDENTITY, 4);
-        fieldLengths.put(ScheduleHeaderFieldEnum.HEADCODE, 4);
-        fieldLengths.put(ScheduleHeaderFieldEnum.COURSE_IND, 1);
-        fieldLengths.put(ScheduleHeaderFieldEnum.TRAIN_SERVICE_CODE, 8);
-        fieldLengths.put(ScheduleHeaderFieldEnum.PORTION_ID, 1);
-        fieldLengths.put(ScheduleHeaderFieldEnum.POWER_TYPE, 3);
-        fieldLengths.put(ScheduleHeaderFieldEnum.TIMING_LOAD, 4);
-        fieldLengths.put(ScheduleHeaderFieldEnum.SPEED, 3);
-        fieldLengths.put(ScheduleHeaderFieldEnum.OPERATING_CHARS, 6);
-        fieldLengths.put(ScheduleHeaderFieldEnum.SEATING_CLASS, 1);
-        fieldLengths.put(ScheduleHeaderFieldEnum.SLEEPERS, 1);
-        fieldLengths.put(ScheduleHeaderFieldEnum.RESERVATIONS, 1);
-        fieldLengths.put(ScheduleHeaderFieldEnum.CONNECTION_IND, 1);
-        fieldLengths.put(ScheduleHeaderFieldEnum.CATERING, 4);
-        fieldLengths.put(ScheduleHeaderFieldEnum.BRANDING, 4);
-        fieldLengths.put(ScheduleHeaderFieldEnum.SPARE, 1);
-        fieldLengths.put(ScheduleHeaderFieldEnum.STP_INDICATOR, 1);
+        super(FIELDS, false);
     }
 
     @Override
-    public ScheduleHeaderRecord parse(String line) {
-        if (line.length() != expectedLineLength) {
-            Logger.getLogger(ScheduleHeaderParser.class.getName())
-                    .log(java.util.logging.Level.WARNING,
-                            "Line length mismatch (expected {0}, actual {1}) for record {2}\n{3}",
-                            new Object[]{expectedLineLength, line.length(), line.substring(0, 2), line});
-            
-            return null;
-        }
-
-        int fieldLength, currentPos = 0;
-        String value = "";
-
-        for (ScheduleHeaderFieldEnum field : fieldLengths.keySet()) {
-            fieldLength = fieldLengths.get(field);
-            value = line.substring(currentPos, currentPos + fieldLength);
-            currentPos += fieldLength;
-
-            fieldValues.put(field, value);
-        }
-
+    protected ScheduleHeaderRecord buildRecord(
+            Map<ScheduleHeaderFieldEnum, String> fieldValues) {
         return new ScheduleHeaderRecord(
                 fieldValues.get(ScheduleHeaderFieldEnum.RECORD_ID),
                 fieldValues.get(ScheduleHeaderFieldEnum.ACTION),

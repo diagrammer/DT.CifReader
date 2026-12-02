@@ -4,12 +4,11 @@
  */
 package diagrammer.tools.com.cifreader.cifrecord.scheduledest;
 
-import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
-import diagrammer.tools.com.cifreader.cifrecord.CIFParser;
-import diagrammer.tools.com.cifreader.cifrecord.scheduleheader.ScheduleHeaderParser;
-import java.util.logging.Logger;
+import diagrammer.tools.com.cifreader.cifrecord.AbstractFixedWidthParser;
+import diagrammer.tools.com.cifreader.cifrecord.FieldDefinition;
 
 /**
  *
@@ -25,65 +24,28 @@ import java.util.logging.Logger;
  *
  * @author supershaun
  */
-public class ScheduleLocationDestinationParser implements CIFParser<ScheduleLocationDestinationRecord> {
+public class ScheduleLocationDestinationParser extends
+        AbstractFixedWidthParser<ScheduleLocationDestinationEnum, ScheduleLocationDestinationRecord> {
 
-    private final Map<ScheduleLocationDestinationEnum, Integer> fieldLengths;
-    private final Map<ScheduleLocationDestinationEnum, String> fieldValues;
-    private final Integer expectedLineLength;
-    
-    private final StringBuilder stringBuilder;
+    private static final List<FieldDefinition<ScheduleLocationDestinationEnum>> FIELDS =
+            List.of(
+                    new FieldDefinition<>(ScheduleLocationDestinationEnum.RECORD, 2),
+                    new FieldDefinition<>(ScheduleLocationDestinationEnum.LOCATION, 8),
+                    new FieldDefinition<>(ScheduleLocationDestinationEnum.WTT_ARR, 5),
+                    new FieldDefinition<>(ScheduleLocationDestinationEnum.PUB_ARR, 4),
+                    new FieldDefinition<>(ScheduleLocationDestinationEnum.PLATFORM, 3),
+                    new FieldDefinition<>(ScheduleLocationDestinationEnum.PATH, 3),
+                    new FieldDefinition<>(ScheduleLocationDestinationEnum.ACTIVITY, 12),
+                    new FieldDefinition<>(ScheduleLocationDestinationEnum.SPARE, 43)
+            );
 
     public ScheduleLocationDestinationParser() {
-        this.stringBuilder = new StringBuilder();
-        this.fieldLengths = new LinkedHashMap();
-        this.fieldValues = new LinkedHashMap();
-        
-        // Initialize default field lengths    
-        setUpDefaults();
-
-        for (ScheduleLocationDestinationEnum scheduleLocationDestinationField : ScheduleLocationDestinationEnum.values()) {
-            // Populate each field as empty string
-            fieldValues.put(scheduleLocationDestinationField, "");
-        }
-        
-        this.expectedLineLength = fieldLengths.values().stream().mapToInt((t) -> t).sum();
-    }
-
-    public void setUpDefaults() {
-
-        // RECORD, LOCATION, WTT_ARR, PUB_ARR, PLATFORM, PATH, ACTIVITY, RESERVED, SPARE
-        fieldLengths.put(ScheduleLocationDestinationEnum.RECORD, 2);
-        fieldLengths.put(ScheduleLocationDestinationEnum.LOCATION, 8);
-        fieldLengths.put(ScheduleLocationDestinationEnum.WTT_ARR, 5);
-        fieldLengths.put(ScheduleLocationDestinationEnum.PUB_ARR, 4);
-        fieldLengths.put(ScheduleLocationDestinationEnum.PLATFORM, 3);
-        fieldLengths.put(ScheduleLocationDestinationEnum.PATH, 3);
-        fieldLengths.put(ScheduleLocationDestinationEnum.ACTIVITY, 12);
-        fieldLengths.put(ScheduleLocationDestinationEnum.SPARE, 43);
+        super(FIELDS, true);
     }
 
     @Override
-    public ScheduleLocationDestinationRecord parse(String line) {
-        if (line.length() != expectedLineLength) {
-            Logger.getLogger(ScheduleHeaderParser.class.getName())
-                    .log(java.util.logging.Level.WARNING,
-                            "Line length mismatch (expected {0}, actual {1}) for record {2}\n{3}",
-                            new Object[]{expectedLineLength, line.length(), line.substring(0, 2), line});
-            
-            return null;
-        }        
-        
-        int fieldLength, currentPos = 0;
-        String value = "";
-
-        for (ScheduleLocationDestinationEnum field : fieldLengths.keySet()) {
-            fieldLength = fieldLengths.get(field);
-            value = line.substring(currentPos, currentPos + fieldLength).trim();
-            currentPos += fieldLength;
-
-            fieldValues.put(field, value);
-        }
-
+    protected ScheduleLocationDestinationRecord buildRecord(
+            Map<ScheduleLocationDestinationEnum, String> fieldValues) {
         return new ScheduleLocationDestinationRecord(
                 fieldValues.get(ScheduleLocationDestinationEnum.RECORD),
                 parseTiplocString(fieldValues.get(ScheduleLocationDestinationEnum.LOCATION)),
@@ -95,12 +57,12 @@ public class ScheduleLocationDestinationParser implements CIFParser<ScheduleLoca
                 fieldValues.get(ScheduleLocationDestinationEnum.SPARE));
     }
 
-    private String parseTimeString(String timeString) {
+    private static String parseTimeString(String timeString) {
         if (timeString == null || timeString.trim().isEmpty()) {
             return "";
         }
 
-        stringBuilder.setLength(0);
+        StringBuilder stringBuilder = new StringBuilder();
 
          stringBuilder.append(timeString.charAt(0))
                 .append(timeString.charAt(1))
@@ -121,7 +83,7 @@ public class ScheduleLocationDestinationParser implements CIFParser<ScheduleLoca
         return stringBuilder.toString();
     }
 
-    private String parseTiplocString(String tiplocString) {
+    private static String parseTiplocString(String tiplocString) {
         if (tiplocString == null || tiplocString.isEmpty()) {
             return "";
         }
@@ -130,7 +92,7 @@ public class ScheduleLocationDestinationParser implements CIFParser<ScheduleLoca
         if(tiplocString.length() == 8) {
             return tiplocString.substring(0, 7).trim();
         }
-        
+
         return tiplocString;
     }
 }

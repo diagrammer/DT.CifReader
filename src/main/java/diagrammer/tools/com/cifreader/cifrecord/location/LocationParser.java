@@ -4,10 +4,11 @@
  */
 package diagrammer.tools.com.cifreader.cifrecord.location;
 
-import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
-import diagrammer.tools.com.cifreader.cifrecord.CIFParser;
+import diagrammer.tools.com.cifreader.cifrecord.AbstractFixedWidthParser;
+import diagrammer.tools.com.cifreader.cifrecord.FieldDefinition;
 
 /**
  * RECORD LAYOUTS CIF End User Specification - Issue 29 Page 23 August 2014
@@ -23,50 +24,31 @@ import diagrammer.tools.com.cifreader.cifrecord.CIFParser;
  *
  * @author supershaun
  */
-public class LocationParser implements CIFParser<NewLocationRecord> {
+public class LocationParser extends
+        AbstractFixedWidthParser<LocationFieldEnum, NewLocationRecord> {
 
-    private final Map<LocationFieldEnum, Integer> fieldLengths;
-    private final Map<LocationFieldEnum, String> fieldValues;
+    private static final List<FieldDefinition<LocationFieldEnum>> FIELDS =
+            List.of(
+                    new FieldDefinition<>(LocationFieldEnum.ACTION, 2),
+                    new FieldDefinition<>(LocationFieldEnum.TIPLOC, 7),
+                    new FieldDefinition<>(LocationFieldEnum.CAPS, 2),
+                    new FieldDefinition<>(LocationFieldEnum.NALCO, 6),
+                    new FieldDefinition<>(LocationFieldEnum.NLC_CHECK, 1),
+                    new FieldDefinition<>(LocationFieldEnum.TPS_DESC, 26),
+                    new FieldDefinition<>(LocationFieldEnum.STANOX, 5),
+                    new FieldDefinition<>(LocationFieldEnum.PO_MCP, 4),
+                    new FieldDefinition<>(LocationFieldEnum.CRS, 3),
+                    new FieldDefinition<>(LocationFieldEnum.CAPRI_DESC, 16),
+                    new FieldDefinition<>(LocationFieldEnum.SPARE, 8)
+            );
 
     public LocationParser() {
-        this.fieldLengths = new LinkedHashMap();
-        this.fieldValues = new LinkedHashMap();
-
-        setUpDefaults();
-
-        for (LocationFieldEnum locationfField : LocationFieldEnum.values()) {
-            // Populate each field as empty string
-            fieldValues.put(locationfField, "");
-        }
-    }
-
-    public void setUpDefaults() {
-        fieldLengths.put(LocationFieldEnum.ACTION, 2);
-        fieldLengths.put(LocationFieldEnum.TIPLOC, 7);
-        fieldLengths.put(LocationFieldEnum.CAPS, 2);
-        fieldLengths.put(LocationFieldEnum.NALCO, 6);
-        fieldLengths.put(LocationFieldEnum.NLC_CHECK, 1);
-        fieldLengths.put(LocationFieldEnum.TPS_DESC, 26);
-        fieldLengths.put(LocationFieldEnum.STANOX, 5);
-        fieldLengths.put(LocationFieldEnum.PO_MCP, 4);
-        fieldLengths.put(LocationFieldEnum.CRS, 3);
-        fieldLengths.put(LocationFieldEnum.CAPRI_DESC, 16);
-        fieldLengths.put(LocationFieldEnum.SPARE, 8);
+        super(FIELDS, true);
     }
 
     @Override
-    public NewLocationRecord parse(String line) {
-        int fieldLength, currentPos = 0;
-        String value = "";
-
-        for (LocationFieldEnum field : fieldLengths.keySet()) {
-            fieldLength = fieldLengths.get(field);
-            value = line.substring(currentPos, currentPos + fieldLength).trim();
-            currentPos += fieldLength;
-
-            fieldValues.put(field, value);
-        }
-
+    protected NewLocationRecord buildRecord(
+            Map<LocationFieldEnum, String> fieldValues) {
         return new NewLocationRecord(
                 fieldValues.get(LocationFieldEnum.ACTION),
                 fieldValues.get(LocationFieldEnum.TIPLOC),

@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -50,63 +51,49 @@ public class DirectoryScannerUpdatedReadHDPC {
             System.getLogger(DirectoryScannerUpdatedReadHDPC.class.getName()).log(System.Logger.Level.INFO, "No files found on path {0}. Finsihing up.", CIF_INPUT_PATH);
             return List.of();
         }
-
-        // Get our list of paths, read the HD line and the extract date      
-        Map<LocalDate, CifFile> cifFiles = Stream.
-                of(
-                        files
-                ).
+        
+        var jobsToMake = Stream.
+                of(files).
                 filter(
+                        // Filter the files
                         (file) -> file.isFile()
                 ).
                 map(
+                        // Read the HD line and parse into FileHeaderRecordWithFile
                         (file) -> readHDLine(file)
-                ).
+                ). 
                 filter(
+                        // Pick out the U or F (passed in as method argument)
                         (record) -> cifFileType.getIndicator().equals(record.hdRecord().UPDATE_IND())
+                ). 
+                sorted(
+                        // Sort by extract date
+                        Comparator.comparing((t) -> t.hdRecord().getExtractDateAsLocalDate())
                 ).
-                collect(
-                        Collectors.toMap(
-                                record -> record.hdRecord()
-                                        .getExtractDateAsLocalDate(),
-                                record -> new CifFile(
-                                        record.file().getName(),
-                                        record.file().toPath(),
-                                        FileHash.sha256(record.file().toPath())
-                                ),
-                                (existing, replacement) -> {
-                                    throw new IllegalStateException(
-                                            "Duplicate extract date");
-                                },
-                                TreeMap::new)
-                );
-
-        // Check for hashes in DB
-        List<CifFile> jobsToMake = cifFiles.
-                values().
-                stream().
+                map(
+                        // Make a CifFile object
+                        (t) -> new CifFile(t.file().getName(), t.file().toPath(), FileHash.sha256(t.file().toPath()))
+                ).
                 filter(
+                        // Pick out the files which need parsing
                         (updateFile) -> repo.requiresParsing(updateFile.hash())
                 ).
-                limit(MAX_FILES).
-                toList();
-
-        List<CIFImporter> pc = jobsToMake.
-                stream().
-                map(
+                 map(
+                         // Make up ProducerConsumerConfig objects
                         (updateFile) -> new ProducerConsumerConfig(
-                                Path.of(CIF_INPUT_PATH.toString(), updateFile.fileName()).toString(),
-                                Path.of(CIF_OUTPUT_PATH.toString(), updateFile.fileName() + ".parsed/").toString(),
+                                CIF_INPUT_PATH.resolve(updateFile.fileName()).toString(),
+                                CIF_OUTPUT_PATH.resolve(updateFile.fileName() + ".parsed").toString(),
                                 cifFileType,
                                 updateFile.fileName(),
                                 updateFile.hash())
                 ).
                 map(
+                        // Create CIFImporterJob
                         (pcConfig) -> new CIFImporter(pcConfig, repo)
                 ).
                 toList();
 
-        return pc;
+        return jobsToMake;
     }
 
     private FileHeaderRecordWithFile readHDLine(File filePath) {
