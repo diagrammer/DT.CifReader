@@ -57,31 +57,31 @@ public class CIFImporter extends AbstractImporter<CIFImportQueues> {
         // Consumers - end up writing to disk
         Runnable headerConsumer = new RecordConsumer<>(new CSVSerialiser(), 
                 queues.headerQueue(), 
-                paths.headerPath(), 
+                resolveOutputPath("output.header.csv"), 
                 1024, 
                 FileHeaderRecord.POISON_PILL);
         
         Runnable locationConsumer = new RecordConsumer<>(new CSVSerialiser(), 
                 queues.locationQueue(), 
-                paths.tiplocsPath(), 
+                resolveOutputPath("output.location.csv"), 
                 100000, 
                 CIFLocationRecord.POISON_PILL);
         
         Runnable scheduleConsumer = new RecordConsumer<>(new PostgreSQLScheduleCSVSerialiser(), 
                 queues.scheduleQueue(), 
-                paths.schedulePath(), 
+                resolveOutputPath("output.schedule.csv"), 
                 10000, 
                 CIFBasicSchedule.POISON_PILL);
         
         Runnable scheduleDeletionConsumer = new RecordConsumer<>(new PostgreSQLDeleteScheduleSerialiser(), 
                 queues.scheduleDeleteQueue(), 
-                paths.scheduleDeletePath(), 
+                resolveOutputPath("output.schedule.delete.csv"), 
                 10000, 
                 CIFBasicSchedule.POISON_PILL);
         
         Runnable stationEventConsumer = new RecordListConsumer<>(new CSVSerialiser(), 
                 queues.stationOutputEventQueue(), 
-                paths.stationEventPath(), 
+                resolveOutputPath("output.events.csv"), 
                 10000, 
                 ScheduleEventRecord.POISON_PILL);
         

@@ -5,14 +5,10 @@
 package diagrammer.tools.com.cifreader.modes;
 
 import diagrammer.tools.com.cifreader.CifFileType;
-import diagrammer.tools.com.cifreader.DTCifReader;
 import diagrammer.tools.com.cifreader.audit.CifRepository;
-import diagrammer.tools.com.cifreader.pipeline.DirectoryScannerUpdatedReadHDPC;
+import diagrammer.tools.com.cifreader.pipeline.DirectoryScanner;
 import diagrammer.tools.com.cifreader.pipeline.CIFImporter;
 import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 
 /**
  *
@@ -28,23 +24,12 @@ public class FullImportMode implements RunningMode {
 
     @Override
     public void run() {
-        DirectoryScannerUpdatedReadHDPC directoryScanner = new DirectoryScannerUpdatedReadHDPC(repo);
+        DirectoryScanner directoryScanner = new DirectoryScanner(repo);
 
         List<CIFImporter> jobs = directoryScanner.run(CifFileType.FULL);
 
-        ExecutorService es = Executors.newFixedThreadPool(2);
-
-        for (Runnable pc : jobs) {
-            es.submit(pc);
-        }
-
-        es.shutdown();
-
-        try {
-            es.awaitTermination(2, TimeUnit.MINUTES);
-        } catch (InterruptedException ex) {
-            System.getLogger(DTCifReader.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
-            Thread.currentThread().interrupt();
+        for (Runnable job : jobs) {
+            job.run();
         }
     }
 

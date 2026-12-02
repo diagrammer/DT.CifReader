@@ -4,20 +4,19 @@
  */
 package diagrammer.tools.com.cifreader;
 
-import diagrammer.tools.com.cifreader.pipeline.OutputPaths;
 import java.nio.file.Path;
+import java.time.LocalDateTime;
 
 /**
  *
  * @author supershaun
  */
-public record ProducerConsumerConfig(String inputPath, String outputPath, CifFileType mode, String threadSuffix, String fileHash) {
-    public OutputPaths createOutputPaths() {        
-        return new OutputPaths(Path.of(outputPath(), CIFReaderConfig.get("output.header.csv")), 
-                Path.of(outputPath(), CIFReaderConfig.get("output.location.csv")), 
-                Path.of(outputPath(), CIFReaderConfig.get("output.schedule.csv")),
-                Path.of(outputPath(), CIFReaderConfig.get("output.schedule.delete.csv")),
-                Path.of(outputPath(), CIFReaderConfig.get("output.events.csv"))
-        );
-    }
+public record ProducerConsumerConfig(
+        String inputPath,
+        Path processingDirectory,
+        Path completedDirectory,
+        CifFileType mode,
+        String threadSuffix,
+        String fileHash,
+        LocalDateTime extractDateTime) {
 }

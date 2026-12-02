@@ -18,6 +18,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
@@ -26,7 +27,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  */
 public class CifRepository {
 
-    private final JdbcTemplate jdbc;
+    private final JdbcTemplate jdbcTemplate;
 
     private static final String INSERT_AUDIT_SQL = """
         SELECT app.cif_import_insert_audit(
@@ -39,7 +40,7 @@ public class CifRepository {
         """;
 
     public CifRepository(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
+        this.jdbcTemplate = jdbc;
     }
 
     private static final DateTimeFormatter CIF_DATE = DateTimeFormatter.ofPattern("ddMMyy");
@@ -54,13 +55,13 @@ public class CifRepository {
     }
 
     public boolean hashExists(String hash) {
-        return Boolean.TRUE.equals(jdbc.queryForObject(
+        return Boolean.TRUE.equals(jdbcTemplate.queryForObject(
                 "SELECT app.cif_import_hash_exists(CAST(? AS text))",
                 Boolean.class, hash));
     }
 
     public void clean() throws SQLException {
-        jdbc.execute("SELECT app.cif_clean()");
+        jdbcTemplate.execute("SELECT app.cif_clean()");
     }
 
     public void recordSuccessfulImport(ImportReport report) {
@@ -72,7 +73,7 @@ public class CifRepository {
             DateTimeFormatter cifTimeFormatter = DateTimeFormatter.ofPattern("HHmm");
             LocalTime normalisedExtractTime = LocalTime.parse(report.fileHeaderRecord().EXTRACT_TIME(), cifTimeFormatter);
 
-            Integer rows = jdbc.queryForObject(INSERT_AUDIT_SQL, Integer.class,
+            Integer rows = jdbcTemplate.queryForObject(INSERT_AUDIT_SQL, Integer.class,
                     report.filename(),
                     report.hash(),
                     report.fileHeaderRecord().UPDATE_IND(),
@@ -109,7 +110,7 @@ public class CifRepository {
             String fileHash,
             String failureMessage) {
 
-        jdbc.execute(
+        jdbcTemplate.execute(
                 """
             SELECT app.cif_import_record_parse_failure(
                 CAST(? AS text),
@@ -127,7 +128,7 @@ public class CifRepository {
     }
 
     public boolean requiresParsing(String hash) {
-        return Boolean.TRUE.equals(jdbc.queryForObject(
+        return Boolean.TRUE.equals(jdbcTemplate.queryForObject(
                 """
             SELECT app.cif_import_requires_parsing(
                 CAST(? AS text)
@@ -138,7 +139,7 @@ public class CifRepository {
     }
 
     public List<ImportAuditRecord> recentImports(int limit) {
-        return jdbc.query(
+        return jdbcTemplate.query(
                 """
         SELECT * FROM app.cif_import_recent_imports(CAST(? AS integer))
         ORDER BY imported_at DESC
@@ -165,7 +166,7 @@ public class CifRepository {
             JsonNode root = mapper.readTree(record.reportJson());
             JsonNode header = root.path("fileHeaderRecord");
 
-            jdbc.queryForObject(INSERT_AUDIT_SQL, Integer.class,
+            jdbcTemplate.queryForObject(INSERT_AUDIT_SQL, Integer.class,
                     record.filename(),
                     record.fileHash(),
                     header.path("UPDATE_IND").asText(),
@@ -184,5 +185,30 @@ public class CifRepository {
         } catch (IOException ex) {
             throw new UncheckedIOException("Failed to parse reportJson for " + record.filename(), ex);
         }
+    }
+
+    public Optional<LocalDate> getLastParsedDate() {
+        return Optional.ofNullable(
+                jdbcTemplate.queryForObject(
+                        "SELECT app.cif_import_last_parsed_date()",
+                        LocalDate.class
+                )
+        );
+    }
+
+    public Optional<LocalDate> getLastAppliedDate() {
+        return Optional.ofNullable(
+                jdbcTemplate.queryForObject(
+                        "SELECT app.cif_import_last_applied_date()",
+                        LocalDate.class
+                )
+        );
+    }
+
+    public Optional<LocalDate> getLastFullDate() {
+        return Optional.ofNullable(
+                jdbcTemplate.queryForObject(
+                        "SELECT app.cif_import_last_full_date()",
+                        LocalDate.class));
     }
 }
