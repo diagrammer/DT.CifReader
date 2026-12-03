@@ -7,8 +7,9 @@ package diagrammer.tools.com.cifreader.modes;
 import diagrammer.tools.com.cifreader.CifFileType;
 import diagrammer.tools.com.cifreader.audit.CifRepository;
 import diagrammer.tools.com.cifreader.pipeline.DirectoryScanner;
-import diagrammer.tools.com.cifreader.pipeline.CIFImporter;
-import java.util.List;
+import diagrammer.tools.com.cifreader.pipeline.DirectoryScanResult;
+import diagrammer.tools.com.cifreader.reports.ExecutionReportCollector;
+import diagrammer.tools.com.cifreader.reports.ImportReporter;
 
 /**
  *
@@ -24,11 +25,12 @@ public class FullImportMode implements RunningMode {
 
     @Override
     public void run() {
-        DirectoryScanner directoryScanner = new DirectoryScanner(repo);
+        ImportReporter reporter = new ExecutionReportCollector();
+        DirectoryScanner directoryScanner = new DirectoryScanner(repo, reporter);
 
-        List<CIFImporter> jobs = directoryScanner.run(CifFileType.FULL);
+        DirectoryScanResult result = directoryScanner.run(CifFileType.FULL);
 
-        for (Runnable job : jobs) {
+        for (Runnable job : result.jobs()) {
             job.run();
         }
     }
