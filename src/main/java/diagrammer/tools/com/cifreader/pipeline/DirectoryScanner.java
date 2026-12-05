@@ -40,9 +40,23 @@ public class DirectoryScanner {
 
     public DirectoryScanResult run(CifFileType cifFileType) {
 
-        final String TARGET_PATH = CIFReaderConfig.getRequiredEnv("DT_CIF_ROOT");
-        final Path CIF_INPUT_PATH = Path.of(TARGET_PATH, CIFReaderConfig.get("dt.cifreader.ciffile.update.path.input"));
-        final Path CIF_OUTPUT_PATH = Path.of(TARGET_PATH, CIFReaderConfig.get("dt.cifreader.ciffile.update.path.output"));
+        // Setup Paths
+        String cifTypeFolder = cifFileType == CifFileType.FULL
+                ? CIFReaderConfig.get("dt.cifreader.ciffile.full.path")
+                : CIFReaderConfig.get("dt.cifreader.ciffile.update.path");
+
+        final Path cifRoot = Path.of(
+                CIFReaderConfig.getRequiredEnv("DT_CIF_ROOT"));
+
+        final Path CIF_INPUT_PATH = cifRoot
+                .resolve(CIFReaderConfig.get("dt.cifreader.ciffile.input.path"))
+                .resolve(cifTypeFolder);
+
+        final Path CIF_OUTPUT_PATH = cifRoot
+                .resolve(CIFReaderConfig.get("dt.cifreader.ciffile.output.path"))
+                .resolve(cifTypeFolder);
+        
+        // Options
         final int MAX_FILES = Integer.parseInt(CIFReaderConfig.get("dt.cifreader.maxfiles"));
         final UpdateSequenceMode UPDATE_MODE = UpdateSequenceMode.valueOf(CIFReaderConfig.get("dt.cifreader.updating.mode"));
 

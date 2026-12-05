@@ -5,7 +5,9 @@
 package diagrammer.tools.com.cifreader.modes;
 
 import diagrammer.tools.com.cifreader.CIFReaderConfig;
+import diagrammer.tools.com.cifreader.CifFileType;
 import diagrammer.tools.com.cifreader.audit.CifRepository;
+import diagrammer.tools.com.config.DTCoreConfig;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -26,12 +28,21 @@ public class CleanMode implements RunningMode {
 
     @Override
     public void run() {
+         // Setup Paths         
+        final String FULL_DIR = CIFReaderConfig.get("dt.cifreader.ciffile.full.path");
+        final String UPDATE_DIR = CIFReaderConfig.get("dt.cifreader.ciffile.update.path");
+
+        final Path cifRoot = Path.of(
+                CIFReaderConfig.getRequiredEnv("DT_CIF_ROOT"));
+
+        final Path CIF_OUTPUT_PATH = cifRoot
+                .resolve(CIFReaderConfig.get("dt.cifreader.ciffile.output.path"));
+        
         try {
             repository.clean();
-            final String TARGET_PATH = CIFReaderConfig.getRequiredEnv("DT_CIF_ROOT");
-            final Path CIF_OUTPUT_PATH = Path.of(TARGET_PATH, CIFReaderConfig.get("dt.cifreader.ciffile.update.path.output"));
             
-            emptyDirectory(CIF_OUTPUT_PATH);
+            emptyDirectory(CIF_OUTPUT_PATH.resolve(FULL_DIR));
+            emptyDirectory(CIF_OUTPUT_PATH.resolve(UPDATE_DIR));
         } catch (SQLException ex) {
             System.getLogger(CleanMode.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
         } catch (IOException ex) {

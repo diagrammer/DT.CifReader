@@ -6,6 +6,7 @@ package diagrammer.tools.com.cifreader.modes;
 
 import diagrammer.tools.com.cifreader.CIFReaderConfig;
 import diagrammer.tools.com.cifreader.SystemdCredentials;
+import diagrammer.tools.com.config.DTCoreConfig;
 import java.nio.file.Path;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -43,14 +44,15 @@ public class TestMode implements RunningMode {
                 CIFReaderConfig.getRequiredEnv("DT_CIF_ROOT"));
 
         Path updateInput = root.resolve(
-                CIFReaderConfig.get("dt.cifreader.ciffile.update.path.input"));
+                CIFReaderConfig.get("dt.cifreader.ciffile.input.path"));
 
         Path updateOutput = root.resolve(
-                CIFReaderConfig.get("dt.cifreader.ciffile.update.path.output"));
+                CIFReaderConfig.get("dt.cifreader.ciffile.output.path"));
 
         Path fullInput = root.resolve(
                 CIFReaderConfig.get("dt.cifreader.ciffile.full.path"));
 
+        System.out.println("Properties            : " + System.getenv("DT_CIF_PROPERTIES"));
         System.out.println("CIF Root              : " + root.toAbsolutePath());
         System.out.println("CIF Update Input      : " + updateInput.toAbsolutePath());
         System.out.println("CIF Update Output     : " + updateOutput.toAbsolutePath());

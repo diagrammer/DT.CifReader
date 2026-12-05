@@ -9,7 +9,10 @@ import diagrammer.tools.com.cifreader.audit.CifRepository;
 import diagrammer.tools.com.cifreader.pipeline.DirectoryScanner;
 import diagrammer.tools.com.cifreader.pipeline.DirectoryScanResult;
 import diagrammer.tools.com.cifreader.reports.ExecutionReportCollector;
-import diagrammer.tools.com.cifreader.reports.ImportReporter;
+import diagrammer.tools.com.cifreader.reports.ExecutionReportWriter;
+import diagrammer.tools.com.cifreader.reports.ExecutionStatus;
+import java.io.IOException;
+import java.nio.file.Path;
 
 /**
  *
@@ -25,14 +28,56 @@ public class FullImportMode implements RunningMode {
 
     @Override
     public void run() {
-        ImportReporter reporter = new ExecutionReportCollector();
+        ExecutionReportCollector reporter
+                = new ExecutionReportCollector();
+
+        ExecutionReportWriter writer
+                = new ExecutionReportWriter();
+        
         DirectoryScanner directoryScanner = new DirectoryScanner(repo, reporter);
 
-        DirectoryScanResult result = directoryScanner.run(CifFileType.FULL);
+        try {
+            DirectoryScanResult result
+                    = directoryScanner.run(CifFileType.FULL);
 
-        for (Runnable job : result.jobs()) {
-            job.run();
+            reporter.recordScanResult(result);
+
+            for (Runnable job : result.jobs()) {
+                job.run();
+                reporter.recordFileCompleted();
+            }
+
+            reporter.setStatus(
+                    result.isPartial()
+                    ? ExecutionStatus.PARTIAL
+                    : ExecutionStatus.COMPLETED
+            );
+
+            reporter.info("Selected import jobs completed.");
+
+        } catch (RuntimeException ex) {
+
+            reporter.error("Update execution aborted: "
+                    + ex.getMessage());
+
+            throw ex;
+
+        } finally {
+            try {                
+                Path reportPath = writer.write(
+                        reporter.toReport(),
+                        "UPDATE"
+                );
+
+                System.out.println(
+                        "Execution report written to: " + reportPath
+                );
+
+            } catch (IOException ex) {
+                System.getLogger(UpdateImportMode.class.getName())
+                        .log(System.Logger.Level.ERROR,
+                                "Failed to write execution report", ex);
+            }
         }
     }
-
 }

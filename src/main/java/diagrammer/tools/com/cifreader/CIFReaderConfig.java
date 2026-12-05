@@ -29,10 +29,9 @@ public class CIFReaderConfig {
         }
 
         System.out.println("Loading classpath configuration.");
-        
-        Path path = Path.of(
-        "/srv/data/workspace/DT.App/DT.CifReader/cif-reader.properties");
-        
+
+        Path path = Path.of(getRequiredEnv("DT_CIF_PROPERTIES"));
+
         InputStream is = Files.newInputStream(path);
 
         if (is == null) {
@@ -63,15 +62,15 @@ public class CIFReaderConfig {
         if (null != value && !value.isBlank()) {
             return value;
         }
-        
+
         // Try again from the local env variables
         value = get(key);
-        
+
         if (null != value && !value.isBlank()) {
             return value;
         }
-        
+
         throw new IllegalStateException(
-                    "Required environment variable not configured: " + key);
+                "Required environment variable not configured: " + key);
     }
 }

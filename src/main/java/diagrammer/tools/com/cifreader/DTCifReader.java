@@ -8,16 +8,18 @@ import com.zaxxer.hikari.HikariDataSource;
 import diagrammer.tools.com.cifreader.audit.CifRepository;
 import diagrammer.tools.com.cifreader.modes.CleanMode;
 import diagrammer.tools.com.cifreader.modes.FullImportMode;
+import diagrammer.tools.com.cifreader.modes.RunMode;
 import diagrammer.tools.com.cifreader.modes.RunningMode;
 import diagrammer.tools.com.cifreader.modes.TestMode;
 import diagrammer.tools.com.cifreader.modes.UpdateImportMode;
 import diagrammer.tools.com.cifreader.pipeline.RebuildAuditsMode;
+import java.util.Locale;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 public class DTCifReader {
 
     public static void main(String[] args) {
-        String RUN_MODE = CIFReaderConfig.get("dt.cifreader.run.mode");
+        var RUN_MODE = getRunMode(args);
 
         HikariConfig config = new HikariConfig();
 
@@ -40,20 +42,29 @@ public class DTCifReader {
         CifRepository repo = new CifRepository(jdbcTemplate);
 
         RunningMode mode = switch (RUN_MODE) {
-            case ("FULL") ->
+            case (RunMode.FULL) ->
                 new FullImportMode(repo);
-            case ("UPDATE") ->
+            case (RunMode.UPDATE) ->
                 new UpdateImportMode(repo);
-            case ("CLEAN") ->
+            case (RunMode.CLEAN) ->
                 new CleanMode(repo);
-            case ("REBUILD_AUDIT") ->
+            case (RunMode.REBULID_AUDIT) ->
                 new RebuildAuditsMode(repo);
-            case ("TEST") ->
+            case (RunMode.TEST) ->
                 new TestMode(jdbcTemplate);
             default ->
                 throw new IllegalStateException("Unexpected value: " + (RUN_MODE));
         };
-                
+
         mode.run();
+    }
+
+    private static RunMode getRunMode(String[] args) {
+        if (args.length != 1) {
+            throw new IllegalArgumentException(
+                    "Expected a run mode: FULL, UPDATE, CLEAN or TEST");
+        }
+
+        return RunMode.valueOf(args[0].toUpperCase(Locale.ROOT));
     }
 }
